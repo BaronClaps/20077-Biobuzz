@@ -24,7 +24,7 @@ public class Tele extends OpMode {
     private IntakeMode intakeMode = IntakeMode.STOP;
     private Timer transferTimer = new Timer();
     private boolean previouslyDetected = false, previouslySemi = false, previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = true, rejectSequence = false;
-    public static double targetVelocity = 2180.0, hoodAngle = 0.275, offset = 0.0;
+    public static double targetVelocity = 2180.0, offset = 0.0;
 
     public Tele(Alliance alliance) {
         this.alliance = alliance;
@@ -50,7 +50,6 @@ public class Tele extends OpMode {
 //        robot.intake.in();
         robot.shooter.enable();
         intakeMode = IntakeMode.STOP;
-        robot.shooter.hood(hoodAngle);
         robot.intake.close();
         robot.intake.stop();
         robot.update();
@@ -149,7 +148,6 @@ public class Tele extends OpMode {
         if (shooter) {
             robot.shooter.enable();
             robot.shooter.target(targetVelocity);
-            robot.shooter.hood(hoodAngle);
         } else {
             robot.shooter.disable();
         }

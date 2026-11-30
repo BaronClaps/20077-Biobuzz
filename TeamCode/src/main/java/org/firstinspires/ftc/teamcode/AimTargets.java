@@ -7,8 +7,8 @@ import org.firstinspires.ftc.teamcode.utils.Alliance;
 
 @Config
 public class AimTargets {
-    public static double blueScoringX = 84, blueScoringY = 86;
-    public static double blueAudienceX = 84, blueAudienceY = 55.5;
+    public static double blueScoringX = 94, blueScoringY = 86;
+    public static double blueAudienceX = 72, blueAudienceY = 55.5;
     public static double redScoringX = 57.5, redScoringY = 86;
     public static double redAudienceX = 57.5, redAudienceY = 55.5;
 

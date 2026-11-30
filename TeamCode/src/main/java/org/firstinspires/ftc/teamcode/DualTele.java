@@ -80,8 +80,8 @@ public class DualTele extends OpMode {
         if (gamepad1.backWasPressed())
             robot.follower.localizer.reset();
 
-        boolean inPressed = gamepad1.leftBumperWasPressed();
-        boolean outPressed = gamepad1.leftTriggerWasPressed();
+        boolean inPressed = gamepad2.leftBumperWasPressed();
+        boolean outPressed = gamepad2.leftTriggerWasPressed();
 
         if (intakeMode != IntakeMode.TRANSFER) {
             if (inPressed) {

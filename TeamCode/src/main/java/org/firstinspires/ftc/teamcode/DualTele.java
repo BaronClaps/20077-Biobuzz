@@ -57,7 +57,7 @@ public class DualTele extends OpMode {
 
     @Override
     public void loop() {
-        robot.follower.manual(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x * .9);
+        robot.follower.manual(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x * .8);
 
         boolean audienceSide = robot.pose().y() < 70.75;
 

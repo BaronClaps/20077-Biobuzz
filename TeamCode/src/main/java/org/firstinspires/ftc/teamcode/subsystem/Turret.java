@@ -11,11 +11,11 @@ import static com.pedropathing.utils.Angle.normalizeSigned;
 @Config
 public class Turret {
     private final ServoImplEx left, right;
-    private double pwm = 1500;
-    private static final double ppr = (-1500+1000) / (Math.PI/2);
-    public static final double center = 1500;
-    public static double seamHysteresisDeg = 5;
-    private static final double seamEdge = Math.PI - 1e-3;
+    private double pwm = 1000;
+    private static final double ppr = (-1500+1000) / (Math.PI/2 );
+    public static final double center = 1000;
+//    public static double seamHysteresisDeg = 5;
+//    private static final double seamEdge = Math.PI - 1e-3;
 
     // forward is +, left is +
     public static double pivotForward = -0.59, pivotLeft = 0;
@@ -32,6 +32,7 @@ public class Turret {
     }
 
     public void pwm(double pwm) {
+        pwm = Math.max(500, Math.min(2500, pwm));
         left.setPulseWidth(pwm);
         right.setPulseWidth(pwm);
         this.pwm = pwm;
@@ -50,7 +51,7 @@ public class Turret {
     }
 
     public void angle(double radians) {
-        radians = normalizeSigned(radians);
+        radians = Math.max(Math.toRadians(-269), Math.min(Math.toRadians(89), radians));
         pwm(center + ppr * radians);
     }
 
@@ -64,12 +65,8 @@ public class Turret {
         double pivotY = robotPose.y() + pivotForward * Math.sin(heading) + pivotLeft * Math.cos(heading);
         double angleToTargetFromCenter = Math.atan2(targetPose.y() - pivotY, targetPose.x() - pivotX);
         double desired = normalizeSigned(angleToTargetFromCenter - robotPose.heading());
-        double current = angle();
 
-        boolean crossesSeam = Math.abs(desired - current) > Math.PI;
-        if (crossesSeam && Math.PI - Math.abs(desired) < Math.toRadians(seamHysteresisDeg)) {
-            return Math.copySign(seamEdge, current);
-        }
+        if (desired > Math.PI / 2) desired -= 2 * Math.PI;
 
         return desired;
     }

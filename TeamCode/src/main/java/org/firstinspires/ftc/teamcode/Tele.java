@@ -23,7 +23,7 @@ public class Tele extends OpMode {
     public static Pose resetBlue = new Pose(141.5 - 7, 141.5 - (6.5 + 24 + 2), Math.toRadians(180));
     private IntakeMode intakeMode = IntakeMode.STOP;
     private Timer transferTimer = new Timer();
-    private boolean previouslyDetected = false, previouslySemi = false, previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = true, rejectSequence = false;
+    private boolean previouslyDetected = false, previouslySemi = false, previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = true, turret = false;
     public static double targetVelocity = 2180.0, offset = 0.0;
 
     public Tele(Alliance alliance) {
@@ -63,12 +63,14 @@ public class Tele extends OpMode {
             transferTimer.reset();
             robot.intake.open();
             intakeMode = IntakeMode.STOP;
+            turret = true;
             opened = false;
         }
 
         if (transferTimer.seconds() > 1.6 && intakeMode == IntakeMode.TRANSFER) {
             intakeMode = IntakeMode.IN;
             robot.intake.close();
+            turret = false;
         }
 
         if (transferTimer.seconds() > 0.2 && !opened && intakeMode == IntakeMode.STOP) {
@@ -169,7 +171,9 @@ public class Tele extends OpMode {
         if (gamepad2.dpadDownWasPressed())
             targetVelocity -= 20;
 
-        robot.turret.angle(robot.turret.returnFace(AimTargets.target(alliance, robot.pose()).plus(Pose.zero().withX(robot.pose().y() >= 70.75 ? offset : -offset)), robot.pose()));
+        if (turret)
+            robot.turret.angle(robot.turret.returnFace(AimTargets.target(alliance, robot.pose()).plus(Pose.zero().withX(robot.pose().y() >= 70.75 ? offset : -offset)), robot.pose()));
+
         robot.update();
 
         telemetryM.addData("Pose", robot.pose());
@@ -184,7 +188,7 @@ public class Tele extends OpMode {
         telemetryM.addData("Distance from Target", AimTargets.target(alliance, robot.pose()).distance(robot.pose()));
         telemetryM.addData("X & Y from Target", AimTargets.target(alliance, robot.pose()).minus(robot.pose()));
         telemetryM.addData("offset", offset);
-//        telemetryM.addLine(robot.currentBreakdown());
+        telemetryM.addLine(robot.currentBreakdown());
         telemetryM.update();
     }
 

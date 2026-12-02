@@ -19,11 +19,11 @@ public class DualTele extends OpMode {
     private MultipleTelemetry telemetryM;
     private Robot robot;
     public static Pose start = new Pose(59, 8, Math.toRadians(90));
-    public static Pose resetRed = new Pose(7, 6.5 + 24 + 2, Math.toRadians(0));
-    public static Pose resetBlue = new Pose(141.5 - 7, 141.5 - (6.5 + 24 + 2), Math.toRadians(180));
+    public static Pose resetRed = new Pose(7, 36 + 6.25 + 2, Math.toRadians(0));
+    public static Pose resetBlue = new Pose(141.5 - 7, 141.5 - (36 + 6.25 + 2), Math.toRadians(180));
     private IntakeMode intakeMode = IntakeMode.STOP;
     private Timer transferTimer = new Timer();
-    private boolean previouslyDetected = false, previouslySemi = false, previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = false;
+    private boolean previouslyDetected = false, previouslySemi = false, previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = false, turret = false;
     public static double targetVelocity = 2160.0, scoringAimOffset = 0.0, audienceAimOffset = 0.0;
 
     public DualTele(Alliance alliance) {
@@ -64,6 +64,7 @@ public class DualTele extends OpMode {
         if (gamepad2.rightBumperWasPressed()) {
             transferTimer.reset();
             robot.intake.open();
+            turret = true;
             intakeMode = IntakeMode.STOP;
             opened = true;
         }
@@ -71,6 +72,7 @@ public class DualTele extends OpMode {
         if (transferTimer.seconds() > 1.7 && intakeMode == IntakeMode.TRANSFER) {
             intakeMode = IntakeMode.IN;
             robot.intake.close();
+            turret = false;
         }
 
         if (transferTimer.seconds() > 0.2 && opened && intakeMode == IntakeMode.STOP) {
@@ -181,7 +183,14 @@ public class DualTele extends OpMode {
         if (gamepad2.dpadDownWasPressed())
             targetVelocity -= 20;
 
-        robot.turret.angle(robot.turret.returnFace(AimTargets.target(alliance, robot.pose()).plus(Pose.zero().withX(audienceSide ? audienceAimOffset : scoringAimOffset)), robot.pose()));
+        if (gamepad2.aWasPressed())
+            turret = !turret;
+
+        if (turret)
+            robot.turret.angle(robot.turret.returnFace(AimTargets.target(alliance, robot.pose()).plus(Pose.zero().withX(audienceSide ? audienceAimOffset : scoringAimOffset)), robot.pose()));
+        else
+            robot.turret.angle(0);
+
         robot.update();
 
         telemetryM.addData("Pose", robot.pose());
@@ -196,7 +205,7 @@ public class DualTele extends OpMode {
         telemetryM.addData("Distance from Target", AimTargets.target(alliance, robot.pose()).distance(robot.pose()));
         telemetryM.addData("X & Y from Target", AimTargets.target(alliance, robot.pose()).minus(robot.pose()));
         telemetryM.addData("offset", scoringAimOffset);
-//        telemetryM.addLine(robot.currentBreakdown());
+        telemetryM.addLine(robot.currentBreakdown());
         telemetryM.update();
     }
 

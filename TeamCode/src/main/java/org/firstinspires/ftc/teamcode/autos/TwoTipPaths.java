@@ -10,6 +10,8 @@ import com.pedropathing.paths.interpolator.Interpolator;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
+
+import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
 public class TwoTipPaths {
@@ -17,7 +19,7 @@ public class TwoTipPaths {
     public final PoseFactory poseFactory;
     public final Follower follower;
 
-    public final Pose start, spike, flower1, flower1Control1, flower1Control2, flower2, flower2Control1, flower2Control2, score, parkControl, park;
+    public final Pose start, spike, flower1, flower1Control1, flower1Control2, flower2, flower2Control1, flower2Control2, scan, score, parkControl, park;
 
     public TwoTipPaths(Follower follower, Alliance alliance) {
         this.follower = follower;
@@ -36,10 +38,11 @@ public class TwoTipPaths {
         flower1Control1 = poseFactory.of(112, 40, 0);
         flower1Control2 = poseFactory.of(92, 40, 0);
 
-        flower2 = poseFactory.of(131, 94.33, 0);
+        flower2 = poseFactory.of(130.5, 94.33, 0);
         flower2Control1 = poseFactory.of(115, 40, 0);
         flower2Control2 = poseFactory.of(112, 96, 0);
 
+        scan = poseFactory.of(96, 27, 90);
         score = poseFactory.of(112, 11.5, 90);
 
         parkControl = poseFactory.of(112, 50, 90);
@@ -52,14 +55,14 @@ public class TwoTipPaths {
 
     public CommandBuilder spike() {
         return follow(follower,
-                Paths.line(start, spike)
+                line(start, spike)
                         .linear(start, spike)
-                        .with(Constants.foresightConfig.maxPathSpeed.at(0.5), Constants.foresightConfig.brakeAtEnd.at(false)));
+                        .with(Constants.foresightConfig.maxPathSpeed.at(0.25), Constants.foresightConfig.brakeAtEnd.at(false)));
     }
 
     public CommandBuilder spikeShoot() {
         return follow(follower,
-                Paths.line(spike, score)
+                line(spike, score)
                         .linear(spike, score));
     }
 
@@ -71,7 +74,7 @@ public class TwoTipPaths {
 
     public CommandBuilder flower1Shoot() {
         return follow(follower,
-                Paths.line(flower1, score)
+                line(flower1, score)
                         .heading(Interpolator.longLinear(flower1, score)));
     }
 
@@ -86,10 +89,22 @@ public class TwoTipPaths {
                         .with(Constants.foresightConfig.brakeAtEnd.at(false)));
     }
 
+    public CommandBuilder scan() {
+        return follow(follower,
+                line(flower2, scan)
+                        .linear(flower2, scan));
+    }
+
     public CommandBuilder score() {
         return follow(follower,
-                Paths.line(flower2, score)
-                        .linear(flower2, score));
+                line(scan, score)
+                        .linear(scan, score));
+    }
+
+    public CommandBuilder scanPark() {
+        return follow(follower,
+                line(scan, park)
+                        .constant(park));
     }
 
     public CommandBuilder park() {

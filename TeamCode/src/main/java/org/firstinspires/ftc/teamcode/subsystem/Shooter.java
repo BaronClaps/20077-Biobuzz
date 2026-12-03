@@ -33,6 +33,9 @@ public class Shooter {
     }
 
     public void update() {
+        if (!activated)
+            return;
+
         current = bottom.raw().getVelocity();
 
         if (Math.abs(current - target) <= targetThreshold) {
@@ -42,7 +45,7 @@ public class Shooter {
             inBandSince = -1;
         }
 
-        if (activated && target > 0) {
+        if (target > 0) {
 //            if (Math.abs(target - velocity()) > useRaw)
 //                power(Math.max(Math.signum(target() - velocity()), 0));
 //            else

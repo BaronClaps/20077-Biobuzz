@@ -82,10 +82,6 @@ public class Shooter {
         return inBandSince >= 0 && System.nanoTime() - inBandSince >= (long) (settleMs * 1e6);
     }
 
-    public void activated(boolean activated) {
-        this.activated = activated;
-    }
-
     public void enable() {
         activated = true;
     }

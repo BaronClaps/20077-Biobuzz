@@ -257,19 +257,17 @@ public class Tele extends OpMode {
     public void stall() {
         if (stallTimer.milliseconds() > checkMs) {
             stallTimer.reset();
-            if (intakeMode == IntakeMode.PASSIVE || intakeMode == IntakeMode.SEMI || intakeMode == IntakeMode.IN) {
-                boolean intakeStall = robot.intake.intakeStalling();
-                if (intakeStall && previouslyIntakeStall && !wasRaised) {
-                    adjustable = false;
-                    wasRaised = true;
-                    return;
-                } else if (intakeStall && previouslyIntakeStall) {
-                    return;
-                }
-
-                previouslyIntakeStall = intakeStall;
-                wasRaised = false;
+            boolean intakeStall = robot.intake.intakeStalling();
+            if (intakeStall && previouslyIntakeStall && !wasRaised) {
+                adjustable = false;
+                wasRaised = true;
+                return;
+            } else if (intakeStall && previouslyIntakeStall) {
+                return;
             }
+
+            previouslyIntakeStall = intakeStall;
+            wasRaised = false;
         }
     }
 }

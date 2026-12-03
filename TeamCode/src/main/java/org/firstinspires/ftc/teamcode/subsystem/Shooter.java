@@ -89,6 +89,8 @@ public class Shooter {
 
     public void disable() {
         activated = false;
+        inBandSince = -1;
+        power(0);
     }
 
     public void hood(double position) {

@@ -22,10 +22,10 @@ public class Tele extends OpMode {
     public static Pose resetRed = new Pose(7, 36 + 6.25 + 2, Math.toRadians(0));
     public static Pose resetBlue = new Pose(141.5 - 7, 141.5 - (36 + 6.25 + 2), Math.toRadians(180));
     private IntakeMode intakeMode = IntakeMode.STOP;
-    private Timer transferTimer = new Timer(), checkTimer = new Timer(), stallTimer = new Timer();
+    private Timer transferTimer = new Timer(), checkTimer = new Timer(), stallTimer = new Timer(), telemetryTimer = new Timer();
     private boolean previouslyDetected = false, previouslySemi = false, previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = false, turret = false;
     public static double targetVelocity = 2160.0, scoringAimOffset = 0.0, audienceAimOffset = 0.0;
-    public static double checkMs = 75;
+    public static double checkMs = 75, telemetryMs = 100;
     public static boolean currents = false;
 
     public Tele(Alliance alliance) {
@@ -201,22 +201,27 @@ public class Tele extends OpMode {
 
         robot.update();
 
-        telemetryM.addData("Pose", robot.pose());
-        telemetryM.addData("Turret Angle", Math.toDegrees(robot.turret.angle()));
-        telemetryM.addData("Turret Position", robot.turret.pwm());
-        telemetryM.addData("Loop Time HZ", 1000 / robot.loopTime);
-        telemetryM.addData("Intake Mode", intakeMode);
-        telemetryM.addData("Shooter Velocity", robot.shooter.velocity());
-        telemetryM.addData("Target Velocity", robot.shooter.target());
-        telemetryM.addData("Shooter Power", robot.shooter.power());
-        telemetryM.addData("Shooter Hood", robot.shooter.hood());
-        telemetryM.addData("Distance from Target", AimTargets.target(alliance, robot.pose()).distance(robot.pose()));
-        telemetryM.addData("X & Y from Target", AimTargets.target(alliance, robot.pose()).minus(robot.pose()));
-        telemetryM.addData("Scoring Offset", scoringAimOffset);
-        telemetryM.addData("Audience Offset", audienceAimOffset);
-        if (currents)
-            telemetryM.addLine(robot.currentBreakdown());
-        telemetryM.update();
+        if (telemetryTimer.milliseconds() > telemetryMs) {
+            telemetryTimer.reset();
+            telemetryM.addData("Pose", robot.pose());
+            telemetryM.addData("Turret Angle", Math.toDegrees(robot.turret.angle()));
+            telemetryM.addData("Turret Position", robot.turret.pwm());
+            telemetryM.addData("Loop Time HZ", 1000 / robot.loopTime);
+            telemetryM.addData("Intake Mode", intakeMode);
+            telemetryM.addData("Shooter Velocity", robot.shooter.velocity());
+            telemetryM.addData("Target Velocity", robot.shooter.target());
+            telemetryM.addData("Shooter Power", robot.shooter.power());
+            telemetryM.addData("Shooter Hood", robot.shooter.hood());
+            telemetryM.addData("Distance from Target", AimTargets.target(alliance, robot.pose()).distance(robot.pose()));
+            telemetryM.addData("X & Y from Target", AimTargets.target(alliance, robot.pose()).minus(robot.pose()));
+            telemetryM.addData("Scoring Offset", scoringAimOffset);
+            telemetryM.addData("Audience Offset", audienceAimOffset);
+            telemetryM.addData("Intake Over Current", robot.intake.intakeStalling());
+            telemetryM.addData("Transfer Over Current", robot.intake.transferStalling());
+            if (currents)
+                telemetryM.addLine(robot.currentBreakdown());
+            telemetryM.update();
+        }
     }
 
     public void stop() {

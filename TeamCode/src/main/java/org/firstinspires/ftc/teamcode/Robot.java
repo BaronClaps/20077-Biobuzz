@@ -74,7 +74,9 @@ public class Robot {
         }
 
         follower.update();
-        shooter.update();
+
+        if (shooter.activated)
+            shooter.update();
     }
 
     public CommandBuilder shoot() {

@@ -13,9 +13,13 @@ public class Light {
         ORANGE
     }
 
+    public static boolean enabled = false;
     private Colors current;
     GoBildaPrismDriver prism;
     public Light(HardwareMap hardwareMap) {
+        if (!enabled)
+            return;
+
         prism = hardwareMap.get(GoBildaPrismDriver.class, "prism");
         prism.enableDefaultBootArtboard(false);
     }
@@ -41,11 +45,12 @@ public class Light {
     }
 
     public void off() {
-        prism.clearAllAnimations();
+        if (enabled)
+            prism.clearAllAnimations();
     }
 
     private void set(Colors color) {
-        if (color.equals(current))
+        if (!enabled || color.equals(current))
             return;
 
         current = color;

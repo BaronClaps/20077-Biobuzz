@@ -22,9 +22,9 @@ public class Tele extends OpMode {
     public static Pose resetRed = new Pose(7, 36 + 6.25 + 2, Math.toRadians(0));
     public static Pose resetBlue = new Pose(141.5 - 7, 141.5 - (36 + 6.25 + 2), Math.toRadians(180));
     private IntakeMode intakeMode = IntakeMode.STOP;
-    private Timer transferTimer = new Timer(), checkTimer = new Timer(), stallTimer = new Timer();
+    private Timer transferTimer = new Timer();
     private boolean previouslyDetected = false, previouslySemi = false, previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = false, turret = false;
-    public static double targetVelocity = 2160.0, scoringAimOffset = 0.0, audienceAimOffset = 0.0, checkTime = 0.2;
+    public static double targetVelocity = 2160.0, scoringAimOffset = 0.0, audienceAimOffset = 0.0;
     public static boolean currents = false;
 
     public Tele(Alliance alliance) {
@@ -217,8 +217,7 @@ public class Tele extends OpMode {
     }
 
     public void check() {
-        if (checkTimer.seconds() > checkTime) {
-            checkTimer.reset();
+        if (robot.loops % 20 == 0) {
             if (intakeMode == IntakeMode.PASSIVE)
                 return;
 
@@ -242,8 +241,7 @@ public class Tele extends OpMode {
     }
 
     public void stall() {
-        if (stallTimer.seconds() > checkTime) {
-            stallTimer.reset();
+        if (robot.loops % 20 == 0) {
             if (intakeMode == IntakeMode.PASSIVE || intakeMode == IntakeMode.SEMI || intakeMode == IntakeMode.IN) {
                 boolean intakeStall = robot.intake.intakeStalling();
                 if (intakeStall && previouslyIntakeStall && !wasRaised) {

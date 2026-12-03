@@ -62,7 +62,7 @@ public class Robot {
     public void update() {
         loops++;
 
-        if (loops > 10) {
+        if (loops >= 20) {
             double now = loop.milliseconds();
             loopTime = (now - lastLoop) / loops;
             lastLoop = now;

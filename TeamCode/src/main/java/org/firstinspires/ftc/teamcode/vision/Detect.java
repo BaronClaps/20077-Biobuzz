@@ -67,7 +67,9 @@ public class Detect implements VisionProcessor, CameraStreamSource {
     public static double seamWeight = 0.3;
     public static int edgeMinPoints = 12, fitRefineRounds = 3;
     public static double radiusTolerancePctg = 0.25, duplicateCenterPctg = 0.3, circleMinFillPctg = 0.4, radiusRejectPctg = 0.5;
-    public static int refitRounds = 10;
+    // refit never settles (it shifts circles a little every round): 3 kept the same balls as 10 on every golden frame
+    // (centres within 0.03 radii) and cuts a frame by about a third
+    public static int refitRounds = 3;
 
     static int H, W;
     static long cvNanos;

@@ -20,7 +20,18 @@ public class Route {
     public enum Mode {CURVE, CONSTANT}
 
     /** Tunables and robot facts. Defaults match the JS reference; Pickup copies its live values in (e.g. approachSpeed 0.75). */
-    public static class Params {
+    public static class Params implements Cloneable {
+        /** Same settings, another capacity: each planner call running at the same time gets its own (plan never writes the arrays). */
+        public Params copy(int capacity) {
+            try {
+                Params q = (Params) clone();
+                q.capacity = capacity;
+                return q;
+            } catch (CloneNotSupportedException e) {
+                throw new AssertionError(e);
+            }
+        }
+
         public int capacity = 4;
         public double intakeWidth = 10, intakeReach = 7, ballDiameter = 2.85, turnPenalty = 6.0;
         public double robotLength = 14, robotWidth = 12.5;

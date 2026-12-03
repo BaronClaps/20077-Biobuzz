@@ -9,6 +9,10 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /**
  * Detect frames in, ball positions and Pedro paths out:
@@ -84,10 +88,15 @@ public class Pickup {
     private List<double[]> targets = new ArrayList<>(); // balls the last plan went for
     private List<double[]> others = new ArrayList<>(); // balls the last plan left alone
     private boolean fewerForClean = false; // the last plan dropped balls to avoid a looping route
-    private Route.Plan second = null; // after plan: back up to backUp, then this route through secondBalls
+    private Route.Plan second = null; // after plan: back up from backUpFrom to backUp, then this route through secondBalls
     private List<double[]> secondBalls = new ArrayList<>();
-    private Pose backUp = null;
-    private double backUpDist = 0;
+    private Pose backUpFrom = null, backUp = null;
+    // planner calls that do not need each other's result run side by side: the hub's 4 cores are idle while it plans
+    private static final ExecutorService planPool = Executors.newFixedThreadPool(3, job -> {
+        Thread t = new Thread(job, "Pickup planner");
+        t.setDaemon(true);
+        return t;
+    });
     private int missed = 0, collected = 0;
     private final List<List<double[]>> scanned = new ArrayList<>();
     private long lastFrameId = -1;
@@ -240,9 +249,7 @@ public class Pickup {
         Path first = path(plan, start);
         if (first != null) out.add(first);
         if (second != null) {
-            Pose end = new Pose(backUp.x() + backUpDist * Math.cos(backUp.heading()),
-                    backUp.y() + backUpDist * Math.sin(backUp.heading()), backUp.heading());
-            out.add(Paths.line(end, backUp).constant(backUp)
+            out.add(Paths.line(backUpFrom, backUp).constant(backUp)
                     .with(Constants.foresightConfig.maxVelocityConstraint.at(vmax * approachSpeed)));
             Path rest = path(second, backUp);
             if (rest != null) out.add(rest);
@@ -253,13 +260,17 @@ public class Pickup {
     // plans only for the room left in the intake
     public Route.Plan plan(Pose start) {
         int room = remaining();
+        // the first routes of a split (fewer balls) start now, beside the full plan; only used if the full route loops
+        List<Future<Route.Plan>> firsts = new ArrayList<>();
+        for (int k = Math.min(room, balls.size()) - 1; k >= 1; k--) firsts.add(planAsync(start, balls, k));
         params.capacity = room;
         plan = Route.plan(start.x(), start.y(), start.heading(), balls, params);
         fewerForClean = false;
         second = null;
         secondBalls = new ArrayList<>();
         // a looping route round a tight cluster went wide and missed every ball on the robot
-        if (plan.loops > 0) split(start, room, plan.chosen.length);
+        if (plan.loops > 0) split(start, room, plan.chosen.length, firsts);
+        for (Future<Route.Plan> f : firsts) f.cancel(false); // not needed (any still running finishes on its own)
         targets = new ArrayList<>();
         others = new ArrayList<>();
         boolean[] chosen = new boolean[balls.size()];
@@ -274,11 +285,11 @@ public class Pickup {
 
     // Replaces the looping plan with: the most balls a route without loops takes, back up straight, a second route without
     // loops from there for the rest. No such split: only the first route (fewer balls), the next scan gets the rest.
-    private void split(Pose start, int room, int want) {
+    // firsts: the plans for room - 1, room - 2, ... 1 balls.
+    private void split(Pose start, int room, int want, List<Future<Route.Plan>> firsts) {
         Route.Plan fallback = null;
-        for (int k = room - 1; k >= 1; k--) {
-            params.capacity = k;
-            Route.Plan first = Route.plan(start.x(), start.y(), start.heading(), balls, params);
+        for (Future<Route.Plan> f : firsts) {
+            Route.Plan first = get(f);
             if (first.loops > 0 || first.empty()) continue;
             if (fallback == null) fallback = first;
             List<Route.Segment> segs = Route.buildSegments(first, start.x(), start.y(), start.heading(), params);
@@ -287,19 +298,25 @@ public class Pickup {
             for (int id : first.chosen) taken[id] = true;
             List<double[]> rest = new ArrayList<>();
             for (int i = 0; i < balls.size(); i++) if (!taken[i]) rest.add(balls.get(i));
-            params.capacity = room - first.chosen.length;
+            // every back-up short of one that would push a ball (farther pushes it too), planned side by side, shortest first
             double c = Math.cos(end.h1), s = Math.sin(end.h1);
-            for (double d = 6; d <= backUpMax; d += 6) {
-                if (backUpHits(end.x1, end.y1, c, s, d, rest)) break; // farther hits it too
+            List<Pose> froms = new ArrayList<>();
+            List<Future<Route.Plan>> nexts = new ArrayList<>();
+            for (double d = 6; d <= backUpMax && !backUpHits(end.x1, end.y1, c, s, d, rest); d += 6) {
                 Pose from = new Pose(end.x1 - d * c, end.y1 - d * s, end.h1);
-                Route.Plan next = Route.plan(from.x(), from.y(), from.heading(), rest, params);
+                froms.add(from);
+                nexts.add(planAsync(from, rest, room - first.chosen.length));
+            }
+            for (int j = 0; j < nexts.size(); j++) {
+                Route.Plan next = get(nexts.get(j));
                 if (next.reason.equals("start outside bound")) break; // farther is outside too
                 if (next.loops == 0 && first.chosen.length + next.chosen.length >= want) {
                     plan = first;
                     second = next;
                     secondBalls = rest;
-                    backUp = from;
-                    backUpDist = d;
+                    backUpFrom = new Pose(end.x1, end.y1, end.h1);
+                    backUp = froms.get(j);
+                    for (Future<Route.Plan> n : nexts) n.cancel(false);
                     return;
                 }
             }
@@ -307,6 +324,22 @@ public class Pickup {
         if (fallback != null) {
             plan = fallback;
             fewerForClean = true;
+        }
+    }
+
+    private Future<Route.Plan> planAsync(final Pose from, final List<double[]> to, int capacity) {
+        final Route.Params q = params.copy(capacity);
+        return planPool.submit(() -> Route.plan(from.x(), from.y(), from.heading(), to, q));
+    }
+
+    private static Route.Plan get(Future<Route.Plan> f) {
+        try {
+            return f.get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(e);
+        } catch (ExecutionException e) {
+            throw new RuntimeException(e.getCause());
         }
     }
 
@@ -395,7 +428,8 @@ public class Pickup {
         if (balls.isEmpty()) return "Balls: none";
         if (plan == null) return "Balls: " + balls.size() + " seen, no plan";
         if (second != null) return Route.describe(plan, balls) + String.format(java.util.Locale.US,
-                "\nthen back up %.0f in (one route for all looped), second route:\n", backUpDist) + Route.describe(second, secondBalls);
+                "\nthen back up %.0f in (one route for all looped), second route:\n",
+                Math.hypot(backUpFrom.x() - backUp.x(), backUpFrom.y() - backUp.y())) + Route.describe(second, secondBalls);
         return Route.describe(plan, balls) + (fewerForClean ? "\n(fewer balls: the route for more looped)" : "");
     }
 }

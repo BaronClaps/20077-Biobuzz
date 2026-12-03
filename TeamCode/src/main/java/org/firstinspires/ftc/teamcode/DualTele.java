@@ -160,6 +160,7 @@ public class DualTele extends OpMode {
         if (gamepad1.xWasPressed()) {
             robot.pose(alliance == Alliance.RED ? resetRed : resetBlue);
             scoringAimOffset = 0;
+            audienceAimOffset = 0;
         }
 
         if (gamepad2.dpadLeftWasPressed()) {

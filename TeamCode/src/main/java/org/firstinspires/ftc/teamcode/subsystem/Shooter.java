@@ -21,7 +21,7 @@ public class Shooter {
     private double target = 0, current = 0, hoodPosition, power;
     public static double kS = 0.0454, kV = 0.000347, kP = 0.002515, useRaw = 120, targetThreshold = 40;
     public static double hoodMin = 0.2, hoodMax = 0.5;
-    public static double writeThreshold = 0.002, settleMs = 40;
+    public static double writeThreshold = 0.01, settleMs = 40;
     private long inBandSince = -1;
     public boolean activated = false;
 
@@ -33,6 +33,9 @@ public class Shooter {
     }
 
     public void update() {
+        if (!activated)
+            return;
+
         current = bottom.raw().getVelocity();
 
         if (Math.abs(current - target) <= targetThreshold) {
@@ -42,7 +45,7 @@ public class Shooter {
             inBandSince = -1;
         }
 
-        if (activated && target > 0) {
+        if (target > 0) {
 //            if (Math.abs(target - velocity()) > useRaw)
 //                power(Math.max(Math.signum(target() - velocity()), 0));
 //            else
@@ -79,16 +82,14 @@ public class Shooter {
         return inBandSince >= 0 && System.nanoTime() - inBandSince >= (long) (settleMs * 1e6);
     }
 
-    public void activated(boolean activated) {
-        this.activated = activated;
-    }
-
     public void enable() {
         activated = true;
     }
 
     public void disable() {
         activated = false;
+        inBandSince = -1;
+        power(0);
     }
 
     public void hood(double position) {

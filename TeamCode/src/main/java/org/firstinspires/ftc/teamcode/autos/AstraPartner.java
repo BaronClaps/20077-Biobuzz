@@ -9,7 +9,7 @@ import com.pedropathing.ivy.CommandBuilder;
 import com.pedropathing.ivy.commands.Commands;
 
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.DualTele;
+import org.firstinspires.ftc.teamcode.Tele;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.firstinspires.ftc.teamcode.utils.CommandOpMode;
 
@@ -78,7 +78,7 @@ public class AstraPartner extends CommandOpMode {
     }
 
     public void stop() {
-        DualTele.start = paths.park;
+        Tele.start = paths.park;
         super.stop();
     }
 }

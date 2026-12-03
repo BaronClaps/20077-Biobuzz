@@ -40,4 +40,5 @@ android {
 
 dependencies {
     implementation project(':FtcRobotController')
+    testImplementation 'junit:junit:4.13.2' // PC-only unit tests (src/test), not in the robot app
 }

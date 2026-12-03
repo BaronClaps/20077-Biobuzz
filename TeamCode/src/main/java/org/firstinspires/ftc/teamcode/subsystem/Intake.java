@@ -17,15 +17,17 @@ public class Intake {
     public final Servo gate, adjustableLeft, adjustableRight, flowerLeft, flowerRight;
     public final DigitalChannel beam;
     public final AnalogInput hive;
-    public static double inIntakePower = 0.85, inTransferPower = 0.5, outIntakePower = -.5, outTransferPower = -0.5, shootIntakePower = 0.6, shootTransferPower = 0.45, passiveIntakePower = 0.7, passiveTransferPower = 0;
-    public static double gateOpen = 0.77, gateClosed = 0.85;
-    public static double adjustableDown = 0.45, adjustableUp = 0.18;
+    public static double inIntakePower = 0.85, inTransferPower = 0.5, outIntakePower = -.75, outTransferPower = -0.6, shootIntakePower = 0.5, shootTransferPower = 0.5, passiveIntakePower = 0.7, passiveTransferPower = 0;
+    public static double gateOpen = 0.77, gateClosed = 0.88;
+    public static double adjustableDown = 0.475, adjustableUp = 0.2;
     public static double flowerDown = 0.48, flowerUp = 0.67;
-    public static double hiveMaxVolt = 3.3, hiveMaxDistance = 5000, hiveThreshold = 650, transferStallThreshold = 3, intakeStallThreshold = 4.1;
+    public static double hiveMaxVolt = 3.3, hiveMaxDistance = 5000, hiveThreshold = 650, transferStallThreshold = 2.5, intakeStallThreshold = 4.5;
 
     public Intake(HardwareMap hardwareMap) {
         i = new CachedMotor(hardwareMap.get(DcMotorEx.class, "intake"), 0.01);
         t = new CachedMotor(hardwareMap.get(DcMotorEx.class, "transfer"), 0.01);
+        i.raw().setCurrentAlert(intakeStallThreshold, CurrentUnit.AMPS);
+        t.raw().setCurrentAlert(transferStallThreshold, CurrentUnit.AMPS);
         i.setDirection(DcMotorSimple.Direction.REVERSE);
         i.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         t.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -127,11 +129,11 @@ public class Intake {
     }
 
     public boolean transferStalling() {
-        return t.raw().getCurrent(CurrentUnit.AMPS) > transferStallThreshold;
+        return t.raw().isOverCurrent();
     }
 
     public boolean intakeStalling() {
-        return i.raw().getCurrent(CurrentUnit.AMPS) > intakeStallThreshold;
+        return i.raw().isOverCurrent();
     }
 
 

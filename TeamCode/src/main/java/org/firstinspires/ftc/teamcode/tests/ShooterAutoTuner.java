@@ -4,6 +4,7 @@ import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -88,6 +89,7 @@ import java.util.Locale;
  * voltage printed on the final screen.
  */
 @Config
+@Disabled
 @TeleOp(name = "Shooter AutoTuner", group = "Tests")
 public class ShooterAutoTuner extends LinearOpMode {
 
@@ -96,7 +98,7 @@ public class ShooterAutoTuner extends LinearOpMode {
 // ================================================================
 
     /** Velocity (ticks/s) the control tests run at. Clamped to 90% of the max measured velocity. */
-    public static double TEST_TARGET = 2180;
+    public static double TEST_TARGET = 2160;
 
     // ---- Phase 1: ramp ----
     public static double RAMP_MIN_POWER = 0.15;

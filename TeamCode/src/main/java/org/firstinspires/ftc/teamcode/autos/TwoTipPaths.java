@@ -30,7 +30,7 @@ public class TwoTipPaths {
 
         start = poseFactory.of(88.75+23.622, 134.5, 0);
 
-        spike = poseFactory.of(132.5, 134.5, 0);
+        spike = poseFactory.of(135, 134.5, 0);
 
         flower1 = poseFactory.of(95, 11.5, 270);
         flower1Control1 = poseFactory.of(112, 40, 0);
@@ -54,7 +54,7 @@ public class TwoTipPaths {
         return follow(follower,
                 Paths.line(start, spike)
                         .linear(start, spike)
-                        .with(Constants.foresightConfig.maxPathSpeed.at(0.5)));
+                        .with(Constants.foresightConfig.maxPathSpeed.at(0.5), Constants.foresightConfig.brakeAtEnd.at(false)));
     }
 
     public CommandBuilder spikeShoot() {
@@ -72,7 +72,7 @@ public class TwoTipPaths {
     public CommandBuilder flower1Shoot() {
         return follow(follower,
                 Paths.line(flower1, score)
-                        .linear(flower1, score));
+                        .heading(Interpolator.longLinear(flower1, score)));
     }
 
     public CommandBuilder flower2() {

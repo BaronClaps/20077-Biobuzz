@@ -28,42 +28,40 @@ public class TwoTip extends CommandOpMode {
 
         robot.pose(paths.start());
         robot.shooter.disable();
-        robot.turret.angle(Math.toRadians(-117));
+        robot.turret.angle(Math.toRadians(-115));
         robot.intake.close();
         robot.intake.stop();
         robot.intake.lowerAdjustable();
+
         robot.intake.raiseFlower();
 
         schedule(
                 sequential(
-                        setup(2180, 0.45, -110),
+                        setup(2180, 0.45, -116),
                         instant(() -> robot.pose(paths.start())),
-                        waitUntil(() -> robot.shooter.atTarget()),
-                        waitMs(500),
+                        waitUntil(() -> robot.shooter.atTarget())
+                                .raceWith(waitMs(2500)),
                         robot.shoot(),
 //                        robot.shoot(),
                         robot.intake(),
-                        robot.intake.lowerAdjustable,
+                        robot.intake.raiseAdjustable,
                         paths.spike()
                                 .raceWith(waitMs(2000)),
-                        waitMs(250),
-                        setup(2180, 0.455, 40),
+                        setup(2180, 0.455, 37),
                         paths.spikeShoot()
                                 .raceWith(waitMs(5000)),
                         waitMs(500),
                         robot.shoot(),
-                        robot.intake.open,
-                        waitMs(200),
-                        robot.intake.out,
-                        waitMs(200),
-                        robot.shoot(),
                         robot.intake.raiseAdjustable,
-                        robot.intake.lowerFlower,
                         robot.intake(),
-                        setup(2180, 0.455, 40),
+                        setup(2180, 0.455, 37),
                         paths.flower1()
+                                .with(
+                                        waitMs(750)
+                                                .then(robot.intake.lowerFlower)
+                                )
                                 .raceWith(waitMs(3000)),
-                        setup(2180, 0.455, 40),
+                        setup(2180, 0.455, 37),
                         waitMs(2000),
                         paths.flower1Shoot()
                                 .raceWith(waitMs(2000)),
@@ -85,7 +83,7 @@ public class TwoTip extends CommandOpMode {
                                 )
                                 .raceWith(waitMs(5000)),
                         waitMs(2000),
-                        setup(2180, 0.455, 40),
+                        setup(2180, 0.455, 37),
                         paths.score()
                                 .with(
                                         waitUntil(() -> robot.follower.completion() > 0.3)

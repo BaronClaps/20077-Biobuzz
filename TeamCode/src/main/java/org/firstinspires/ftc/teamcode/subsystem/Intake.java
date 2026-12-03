@@ -19,9 +19,9 @@ public class Intake {
     public final AnalogInput hive;
     public static double inIntakePower = 0.85, inTransferPower = 0.5, outIntakePower = -.75, outTransferPower = -0.6, shootIntakePower = 0.5, shootTransferPower = 0.5, passiveIntakePower = 0.7, passiveTransferPower = 0;
     public static double gateOpen = 0.77, gateClosed = 0.88;
-    public static double adjustableDown = 0.475, adjustableUp = 0.2;
+    public static double adjustableDown = 0.45, adjustableUp = 0.14;
     public static double flowerDown = 0.48, flowerUp = 0.67;
-    public static double hiveMaxVolt = 3.3, hiveMaxDistance = 5000, hiveThreshold = 650, transferStallThreshold = 2.5, intakeStallThreshold = 4.5;
+    public static double hiveMaxVolt = 3.3, hiveMaxDistance = 5000, hiveThreshold = 650, transferStallThreshold = 2.7, intakeStallThreshold = 4.5;
 
     public Intake(HardwareMap hardwareMap) {
         i = new CachedMotor(hardwareMap.get(DcMotorEx.class, "intake"), 0.01);

@@ -22,7 +22,7 @@ public abstract class Tele extends OpMode {
     }
 
     public enum Button {
-        SHOOT, IN, OUT, FLOWER, ADJUSTABLE, SHOOTER, TURRET, RESET_POSE, RESET_LOCALIZER, AIM_LEFT, AIM_RIGHT, RESET_AIM, VELOCITY_UP, VELOCITY_DOWN
+        SHOOT, IN, OUT, FLOWER, ADJUSTABLE, SHOOTER, TURRET, RESET_POSE, RESET_LOCALIZER, AIM_LEFT, AIM_RIGHT, RESET_AIM, VELOCITY_UP, VELOCITY_DOWN, MANUAL
     }
 
     public enum Axis {
@@ -34,12 +34,12 @@ public abstract class Tele extends OpMode {
     private Robot robot;
     public static Pose start = new Pose(59, 8, Math.toRadians(90));
     public static Pose resetRed = new Pose(7, 36 + 6.25 + 2, Math.toRadians(0));
-    public static Pose resetBlue = new Pose(141.5 - 7, 141.5 - (36 + 6.25 + 2), Math.toRadians(180));
+    public static Pose resetBlue = new Pose(141.5 - 7, 141.5 - 44 + 6.25, Math.toRadians(180));
     private IntakeMode intakeMode = IntakeMode.STOP;
     private Timer transferTimer = new Timer(), checkTimer = new Timer(), stallTimer = new Timer(), telemetryTimer = new Timer();
-    private boolean previouslyDetected = false, previouslySemi = false, previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = false, turret = false;
+    private boolean previouslyDetected = false, previouslySemi = false, previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = false, scoring = false, manual = false;
     public static double targetVelocity = 2160.0, scoringAimOffset = 0.0, audienceAimOffset = 0.0;
-    public static double checkMs = 75, telemetryMs = 100;
+    public static double checkMs = 200, telemetryMs = 100;
     public static boolean currents = false;
     private final Map<Button, BooleanSupplier> buttons = new EnumMap<>(Button.class);
     private final Map<Axis, DoubleSupplier> axes = new EnumMap<>(Axis.class);
@@ -108,7 +108,7 @@ public abstract class Tele extends OpMode {
         if (pressed(Button.SHOOT)) {
             transferTimer.reset();
             robot.intake.open();
-            turret = true;
+            scoring = true;
             intakeMode = IntakeMode.STOP;
             opened = true;
         }
@@ -116,7 +116,7 @@ public abstract class Tele extends OpMode {
         if (transferTimer.seconds() > 1.7 && intakeMode == IntakeMode.TRANSFER) {
             intakeMode = IntakeMode.IN;
             robot.intake.close();
-            turret = false;
+            scoring = false;
         }
 
         if (transferTimer.seconds() > 0.2 && opened && intakeMode == IntakeMode.STOP) {
@@ -140,7 +140,7 @@ public abstract class Tele extends OpMode {
                 robot.intake.in();
                 robot.light.in();
                 check();
-                stall();
+//                stall();
                 break;
             case OUT:
                 robot.intake.out();
@@ -154,7 +154,7 @@ public abstract class Tele extends OpMode {
                 robot.intake.passive();
                 robot.light.ready();
                 check();
-                stall();
+//                stall();
                 break;
             case TRANSFER:
                 robot.intake.transfer();
@@ -164,7 +164,7 @@ public abstract class Tele extends OpMode {
                 robot.intake.semi();
                 robot.light.in();
                 check();
-                stall();
+//                stall();
                 break;
         }
 
@@ -192,7 +192,6 @@ public abstract class Tele extends OpMode {
 
         if (shooter) {
             robot.shooter.enable();
-            robot.shooter.target(targetVelocity);
         } else {
             robot.shooter.disable();
         }
@@ -230,13 +229,25 @@ public abstract class Tele extends OpMode {
         if (pressed(Button.VELOCITY_DOWN))
             targetVelocity -= 20;
 
-        if (pressed(Button.TURRET))
-            turret = !turret;
+        if (pressed(Button.MANUAL))
+            manual = !manual;
 
-        if (turret)
+        if (pressed(Button.TURRET))
+            scoring = !scoring;
+
+        double distance = AimTargets.target(alliance, robot.pose()).distance(robot.pose());
+
+        if (scoring) {
             robot.turret.angle(robot.turret.returnFace(AimTargets.target(alliance, robot.pose()).plus(Pose.zero().withX(audienceSide ? audienceAimOffset : scoringAimOffset)), robot.pose()));
-        else
+
+            if (manual)
+                robot.shooter.target(targetVelocity);
+            else
+                robot.shooter.regress(distance);
+        } else {
             robot.turret.angle(0);
+            robot.shooter.target(2160);
+        }
 
         robot.update();
 
@@ -250,13 +261,12 @@ public abstract class Tele extends OpMode {
             telemetryM.addData("Shooter Velocity", robot.shooter.velocity());
             telemetryM.addData("Target Velocity", robot.shooter.target());
             telemetryM.addData("Shooter Power", robot.shooter.power());
-            telemetryM.addData("Shooter Hood", robot.shooter.hood());
-            telemetryM.addData("Distance from Target", AimTargets.target(alliance, robot.pose()).distance(robot.pose()));
-            telemetryM.addData("X & Y from Target", AimTargets.target(alliance, robot.pose()).minus(robot.pose()));
+            telemetryM.addData("Distance from Target", distance);
             telemetryM.addData("Scoring Offset", scoringAimOffset);
             telemetryM.addData("Audience Offset", audienceAimOffset);
             telemetryM.addData("Intake Over Current", robot.intake.intakeStalling());
             telemetryM.addData("Transfer Over Current", robot.intake.transferStalling());
+            telemetryM.addData("Scoring", scoring);
             if (currents)
                 telemetryM.addLine(robot.currentBreakdown());
             telemetryM.update();

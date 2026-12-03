@@ -32,6 +32,7 @@ public class Robot {
     public final Follower follower;
     public final Light light;
     private final Map<String, DcMotorEx> driveMotors = new LinkedHashMap<>();
+    private final List<LynxModule> hubs;
     private final Timer loop = new Timer();
     public double loops = 0, lastLoop = 0, loopTime = 0;
 
@@ -49,9 +50,9 @@ public class Robot {
             driveMotors.put(name, hardwareMap.get(DcMotorEx.class, name));
         }
 
-        List<LynxModule> hubs = hardwareMap.getAll(LynxModule.class);
+        hubs = hardwareMap.getAll(LynxModule.class);
         for (LynxModule hub : hubs) {
-            hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
+            hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
         }
 
         loop.reset();
@@ -60,6 +61,9 @@ public class Robot {
     }
 
     public void update() {
+        for (LynxModule hub : hubs)
+            hub.clearBulkCache();
+
         loops++;
 
         if (loops >= 20) {

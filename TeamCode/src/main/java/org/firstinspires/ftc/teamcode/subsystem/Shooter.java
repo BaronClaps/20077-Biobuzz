@@ -21,7 +21,7 @@ public class Shooter {
     private double target = 0, current = 0, hoodPosition, power;
     public static double kS = 0.0454, kV = 0.000347, kP = 0.002515, useRaw = 120, targetThreshold = 40;
     public static double hoodMin = 0.2, hoodMax = 0.5;
-    public static double writeThreshold = 0.002, settleMs = 40;
+    public static double writeThreshold = 0.01, settleMs = 40;
     private long inBandSince = -1;
     public boolean activated = false;
 

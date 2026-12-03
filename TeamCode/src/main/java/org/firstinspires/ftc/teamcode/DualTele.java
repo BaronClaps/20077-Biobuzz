@@ -178,6 +178,11 @@ public class DualTele extends OpMode {
             }
         }
 
+        if (gamepad2.xWasPressed()) {
+            scoringAimOffset = 0;
+            audienceAimOffset = 0;
+        }
+
         if (gamepad2.dpadUpWasPressed())
             targetVelocity += 20;
 
@@ -205,7 +210,8 @@ public class DualTele extends OpMode {
         telemetryM.addData("Shooter Hood", robot.shooter.hood());
         telemetryM.addData("Distance from Target", AimTargets.target(alliance, robot.pose()).distance(robot.pose()));
         telemetryM.addData("X & Y from Target", AimTargets.target(alliance, robot.pose()).minus(robot.pose()));
-        telemetryM.addData("offset", scoringAimOffset);
+        telemetryM.addData("Scoring Offset", scoringAimOffset);
+        telemetryM.addData("Audience Offset", audienceAimOffset);
         if (currents)
             telemetryM.addLine(robot.currentBreakdown());
         telemetryM.update();

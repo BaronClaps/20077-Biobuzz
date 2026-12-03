@@ -26,6 +26,8 @@ public class Intake {
     public Intake(HardwareMap hardwareMap) {
         i = new CachedMotor(hardwareMap.get(DcMotorEx.class, "intake"), 0.01);
         t = new CachedMotor(hardwareMap.get(DcMotorEx.class, "transfer"), 0.01);
+        i.raw().setCurrentAlert(intakeStallThreshold, CurrentUnit.AMPS);
+        t.raw().setCurrentAlert(transferStallThreshold, CurrentUnit.AMPS);
         i.setDirection(DcMotorSimple.Direction.REVERSE);
         i.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         t.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -127,11 +129,11 @@ public class Intake {
     }
 
     public boolean transferStalling() {
-        return t.raw().getCurrent(CurrentUnit.AMPS) > transferStallThreshold;
+        return t.raw().isOverCurrent();
     }
 
     public boolean intakeStalling() {
-        return i.raw().getCurrent(CurrentUnit.AMPS) > intakeStallThreshold;
+        return i.raw().isOverCurrent();
     }
 
 

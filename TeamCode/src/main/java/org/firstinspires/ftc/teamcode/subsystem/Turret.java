@@ -12,6 +12,7 @@ import static com.pedropathing.utils.Angle.normalizeSigned;
 public class Turret {
     private final ServoImplEx left, right;
     private double pwm = 1000;
+    private int sent = -1;
     private static final double ppr = (-1500+1000) / (Math.PI/2 );
     public static final double center = 1000;
 //    public static double seamHysteresisDeg = 5;
@@ -33,9 +34,14 @@ public class Turret {
 
     public void pwm(double pwm) {
         pwm = Math.max(500, Math.min(2500, pwm));
+        this.pwm = pwm;
+
+        if ((int) pwm == sent)
+            return;
+
+        sent = (int) pwm;
         left.setPulseWidth(pwm);
         right.setPulseWidth(pwm);
-        this.pwm = pwm;
     }
 
     public double pwm() {

@@ -15,8 +15,6 @@ public class Turret {
     private int sent = -1;
     private static final double ppr = (-1500+1000) / (Math.PI/2 );
     public static final double center = 1000;
-//    public static double seamHysteresisDeg = 5;
-//    private static final double seamEdge = Math.PI - 1e-3;
 
     // forward is +, left is +
     public static double pivotForward = -0.59, pivotLeft = 0;
@@ -57,7 +55,7 @@ public class Turret {
     }
 
     public void angle(double radians) {
-        radians = Math.max(Math.toRadians(-269), Math.min(Math.toRadians(89), radians));
+        radians = Math.max(Math.toRadians(-268), Math.min(Math.toRadians(88), radians));
         pwm(center + ppr * radians);
     }
 

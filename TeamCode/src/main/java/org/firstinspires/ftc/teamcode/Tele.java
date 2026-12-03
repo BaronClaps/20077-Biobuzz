@@ -8,11 +8,25 @@ import com.pedropathing.utils.Timer;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+import java.util.function.DoubleSupplier;
+
 @Config
-public class Tele extends OpMode {
+public abstract class Tele extends OpMode {
 
     enum IntakeMode {
         IN, OUT, STOP, SEMI, PASSIVE, TRANSFER
+    }
+
+    public enum Button {
+        SHOOT, IN, OUT, FLOWER, ADJUSTABLE, SHOOTER, TURRET, RESET_POSE, RESET_LOCALIZER, AIM_LEFT, AIM_RIGHT, RESET_AIM, VELOCITY_UP, VELOCITY_DOWN
+    }
+
+    public enum Axis {
+        FORWARD, STRAFE, TURN
     }
 
     private final Alliance alliance;
@@ -27,15 +41,38 @@ public class Tele extends OpMode {
     public static double targetVelocity = 2160.0, scoringAimOffset = 0.0, audienceAimOffset = 0.0;
     public static double checkMs = 75, telemetryMs = 100;
     public static boolean currents = false;
+    private final Map<Button, BooleanSupplier> buttons = new EnumMap<>(Button.class);
+    private final Map<Axis, DoubleSupplier> axes = new EnumMap<>(Axis.class);
+    private final EnumSet<Button> pressed = EnumSet.noneOf(Button.class);
 
     public Tele(Alliance alliance) {
         this.alliance = alliance;
+    }
+
+    protected abstract void controls();
+
+    protected void bind(Button button, BooleanSupplier input) {
+        buttons.put(button, input);
+    }
+
+    protected void bind(Axis axis, DoubleSupplier input) {
+        axes.put(axis, input);
+    }
+
+    private boolean pressed(Button button) {
+        return pressed.contains(button);
+    }
+
+    private double axis(Axis axis) {
+        DoubleSupplier input = axes.get(axis);
+        return input == null ? 0 : input.getAsDouble();
     }
 
     @Override
     public void init() {
         robot = new Robot(hardwareMap, alliance);
         robot.pose(start);
+        controls();
 
         telemetryM = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
     }
@@ -59,11 +96,16 @@ public class Tele extends OpMode {
 
     @Override
     public void loop() {
-        robot.follower.manual(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x * .67);
+        pressed.clear();
+        for (Map.Entry<Button, BooleanSupplier> button : buttons.entrySet())
+            if (button.getValue().getAsBoolean())
+                pressed.add(button.getKey());
+
+        robot.follower.manual(axis(Axis.FORWARD), axis(Axis.STRAFE), axis(Axis.TURN));
 
         boolean audienceSide = robot.pose().y() < 70.75;
 
-        if (gamepad1.rightTriggerWasPressed()) {
+        if (pressed(Button.SHOOT)) {
             transferTimer.reset();
             robot.intake.open();
             turret = true;
@@ -82,16 +124,13 @@ public class Tele extends OpMode {
             opened = false;
         }
 
-        if (gamepad1.backWasPressed())
+        if (pressed(Button.RESET_LOCALIZER))
             robot.follower.localizer.reset();
 
-        boolean inPressed = gamepad1.leftTriggerWasPressed();
-        boolean outPressed = gamepad1.dpadDownWasPressed();
-
         if (intakeMode != IntakeMode.TRANSFER) {
-            if (inPressed) {
+            if (pressed(Button.IN)) {
                 intakeMode = ((intakeMode == IntakeMode.IN || intakeMode == IntakeMode.SEMI || intakeMode == IntakeMode.PASSIVE)) ? IntakeMode.STOP : IntakeMode.IN;
-            } else if (outPressed) {
+            } else if (pressed(Button.OUT)) {
                 intakeMode = (intakeMode == IntakeMode.OUT) ? IntakeMode.STOP : IntakeMode.OUT;
             }
         }
@@ -129,16 +168,16 @@ public class Tele extends OpMode {
                 break;
         }
 
-        if (gamepad1.rightBumperWasPressed()) {
+        if (pressed(Button.FLOWER)) {
             flower = !flower;
             if (flower)
                 adjustable = false;
         }
 
-        if (gamepad1.leftBumperWasPressed())
+        if (pressed(Button.ADJUSTABLE))
             adjustable = !adjustable;
 
-        if (gamepad1.bWasPressed())
+        if (pressed(Button.SHOOTER))
             shooter = !shooter;
 
         if (adjustable)
@@ -158,21 +197,21 @@ public class Tele extends OpMode {
             robot.shooter.disable();
         }
 
-        if (gamepad1.xWasPressed()) {
+        if (pressed(Button.RESET_POSE)) {
             robot.pose(alliance == Alliance.RED ? resetRed : resetBlue);
             scoringAimOffset = 0;
             audienceAimOffset = 0;
         }
 
-        if (gamepad2.dpadLeftWasPressed()) {
+        if (pressed(Button.AIM_LEFT)) {
             if (audienceSide) {
                 audienceAimOffset -= 5;
             } else {
                 scoringAimOffset += 5;
             }
-    }
+        }
 
-        if (gamepad2.dpadRightWasPressed()) {
+        if (pressed(Button.AIM_RIGHT)) {
             if (audienceSide) {
                 audienceAimOffset += 5;
             } else {
@@ -180,18 +219,18 @@ public class Tele extends OpMode {
             }
         }
 
-        if (gamepad2.xWasPressed()) {
+        if (pressed(Button.RESET_AIM)) {
             scoringAimOffset = 0;
             audienceAimOffset = 0;
         }
 
-        if (gamepad2.dpadUpWasPressed())
+        if (pressed(Button.VELOCITY_UP))
             targetVelocity += 20;
 
-        if (gamepad2.dpadDownWasPressed())
+        if (pressed(Button.VELOCITY_DOWN))
             targetVelocity -= 20;
 
-        if (gamepad2.aWasPressed())
+        if (pressed(Button.TURRET))
             turret = !turret;
 
         if (turret)

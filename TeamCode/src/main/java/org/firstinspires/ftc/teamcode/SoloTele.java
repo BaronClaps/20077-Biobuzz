@@ -11,7 +11,7 @@ public class SoloTele extends Tele {
     protected void controls() {
         bind(Axis.FORWARD, () -> -gamepad1.left_stick_y);
         bind(Axis.STRAFE, () -> -gamepad1.left_stick_x);
-        bind(Axis.TURN, () -> -gamepad1.right_stick_x * .67);
+        bind(Axis.TURN, () -> -gamepad1.right_stick_x);
 
         bind(Button.SHOOT, () -> gamepad1.rightTriggerWasPressed());
         bind(Button.IN, () -> gamepad1.leftTriggerWasPressed());

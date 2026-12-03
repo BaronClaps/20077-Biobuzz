@@ -19,12 +19,12 @@ public class Tele extends OpMode {
     private MultipleTelemetry telemetryM;
     private Robot robot;
     public static Pose start = new Pose(59, 8, Math.toRadians(90));
-    public static Pose resetRed = new Pose(7, 6.5 + 24 + 2, Math.toRadians(0));
-    public static Pose resetBlue = new Pose(141.5 - 7, 141.5 - (6.5 + 24 + 2), Math.toRadians(180));
+    public static Pose resetRed = new Pose(7, 36 + 6.25 + 2, Math.toRadians(0));
+    public static Pose resetBlue = new Pose(141.5 - 7, 141.5 - (36 + 6.25 + 2), Math.toRadians(180));
     private IntakeMode intakeMode = IntakeMode.STOP;
     private Timer transferTimer = new Timer();
-    private boolean previouslyDetected = false, previouslySemi = false, previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = true, turret = false;
-    public static double targetVelocity = 2180.0, offset = 0.0;
+    private boolean previouslyDetected = false, previouslySemi = false, previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = false, turret = false;
+    public static double targetVelocity = 2160.0, scoringAimOffset = 0.0, audienceAimOffset = 0.0;
 
     public Tele(Alliance alliance) {
         this.alliance = alliance;
@@ -59,23 +59,25 @@ public class Tele extends OpMode {
     public void loop() {
         robot.follower.manual(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x * .67);
 
+        boolean audienceSide = robot.pose().y() < 70.75;
+
         if (gamepad1.rightTriggerWasPressed()) {
             transferTimer.reset();
             robot.intake.open();
-            intakeMode = IntakeMode.STOP;
             turret = true;
-            opened = false;
+            intakeMode = IntakeMode.STOP;
+            opened = true;
         }
 
-        if (transferTimer.seconds() > 1.6 && intakeMode == IntakeMode.TRANSFER) {
+        if (transferTimer.seconds() > 1.7 && intakeMode == IntakeMode.TRANSFER) {
             intakeMode = IntakeMode.IN;
             robot.intake.close();
             turret = false;
         }
 
-        if (transferTimer.seconds() > 0.2 && !opened && intakeMode == IntakeMode.STOP) {
+        if (transferTimer.seconds() > 0.2 && opened && intakeMode == IntakeMode.STOP) {
             intakeMode = IntakeMode.TRANSFER;
-            opened = true;
+            opened = false;
         }
 
         if (gamepad1.backWasPressed())
@@ -156,14 +158,24 @@ public class Tele extends OpMode {
 
         if (gamepad1.xWasPressed()) {
             robot.pose(alliance == Alliance.RED ? resetRed : resetBlue);
-            offset = 0;
+            scoringAimOffset = 0;
         }
 
-        if (gamepad2.dpadLeftWasPressed())
-            offset += 2;
+        if (gamepad2.dpadLeftWasPressed()) {
+            if (audienceSide) {
+                audienceAimOffset -= 5;
+            } else {
+                scoringAimOffset += 5;
+            }
+    }
 
-        if (gamepad2.dpadRightWasPressed())
-            offset -= 2;
+        if (gamepad2.dpadRightWasPressed()) {
+            if (audienceSide) {
+                audienceAimOffset += 5;
+            } else {
+                scoringAimOffset -= 5;
+            }
+        }
 
         if (gamepad2.dpadUpWasPressed())
             targetVelocity += 20;
@@ -171,8 +183,13 @@ public class Tele extends OpMode {
         if (gamepad2.dpadDownWasPressed())
             targetVelocity -= 20;
 
+        if (gamepad2.aWasPressed())
+            turret = !turret;
+
         if (turret)
-            robot.turret.angle(robot.turret.returnFace(AimTargets.target(alliance, robot.pose()).plus(Pose.zero().withX(robot.pose().y() >= 70.75 ? offset : -offset)), robot.pose()));
+            robot.turret.angle(robot.turret.returnFace(AimTargets.target(alliance, robot.pose()).plus(Pose.zero().withX(audienceSide ? audienceAimOffset : scoringAimOffset)), robot.pose()));
+        else
+            robot.turret.angle(0);
 
         robot.update();
 
@@ -187,7 +204,7 @@ public class Tele extends OpMode {
         telemetryM.addData("Shooter Hood", robot.shooter.hood());
         telemetryM.addData("Distance from Target", AimTargets.target(alliance, robot.pose()).distance(robot.pose()));
         telemetryM.addData("X & Y from Target", AimTargets.target(alliance, robot.pose()).minus(robot.pose()));
-        telemetryM.addData("offset", offset);
+        telemetryM.addData("offset", scoringAimOffset);
         telemetryM.addLine(robot.currentBreakdown());
         telemetryM.update();
     }

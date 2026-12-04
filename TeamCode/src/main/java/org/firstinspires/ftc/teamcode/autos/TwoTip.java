@@ -98,20 +98,20 @@ public class TwoTip extends CommandOpMode {
                                 )
                                 .raceWith(waitMs(5000)),
 //                        robot.intake.lowerAdjustable,
-                        waitMs(1000),
-                        conditional(
-                                husky::tipped,
-                                sequential(
-                                        paths.scanPark()
-                                                .with(
-                                                        robot.intake.raiseFlower,
-                                                        robot.intake.raiseAdjustable,
-                                                        robot.intake.stop,
-                                                        robot.shooter.disable
-                                                )
-                                                .raceWith(waitMs(2000))
-
-                                ),
+//                        waitMs(1000),
+//                        conditional(
+////                                husky::tipped,
+////                                sequential(
+////                                        paths.scanPark()
+////                                                .with(
+////                                                        robot.intake.raiseFlower,
+////                                                        robot.intake.raiseAdjustable,
+////                                                        robot.intake.stop,
+////                                                        robot.shooter.disable
+////                                                )
+////                                                .raceWith(waitMs(2000))
+////
+////                                ),
                                 sequential(
                                         paths.score(),
                                         waitMs(500),
@@ -125,7 +125,7 @@ public class TwoTip extends CommandOpMode {
                                                 )
                                                 .raceWith(waitMs(2000))
                                 )
-                        )
+//                        )
                 ),
                 Commands.infinite(() -> {
                             robot.update();

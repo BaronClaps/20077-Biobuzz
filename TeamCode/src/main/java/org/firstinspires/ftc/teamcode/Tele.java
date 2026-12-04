@@ -19,7 +19,7 @@ import java.util.function.DoubleSupplier;
 public abstract class Tele extends OpMode {
 
     public enum Button {
-        SHOOT, IN, OUT, FLOWER, ADJUSTABLE, SHOOTER, TURRET, RESET_POSE, RESET_LOCALIZER, AIM_LEFT, AIM_RIGHT, RESET_AIM, VELOCITY_UP, VELOCITY_DOWN, MANUAL
+        SHOOT, IN, OUT, FLOWER, ADJUSTABLE, SHOOTER, TURRET, RESET_POSE, RESET_LOCALIZER, AIM_LEFT, AIM_RIGHT, RESET_AIM, VELOCITY_UP, VELOCITY_DOWN, MANUAL, REACTIVATE
     }
 
     public enum Axis {
@@ -109,6 +109,9 @@ public abstract class Tele extends OpMode {
             intakeMode = Intake.Mode.STOP;
             opened = true;
         }
+
+        if (pressed(Button.REACTIVATE))
+            robot.intake.in();
 
         if (transferTimer.seconds() > 1.7 && intakeMode == Intake.Mode.TRANSFER) {
             intakeMode = Intake.Mode.IN;

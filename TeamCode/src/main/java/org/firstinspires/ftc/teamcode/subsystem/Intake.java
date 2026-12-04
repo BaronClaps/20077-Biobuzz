@@ -26,7 +26,7 @@ public class Intake {
     public static double gateOpen = 0.77, gateClosed = 0.88;
     public static double adjustableDown = 0.45, adjustableUp = 0.14;
     public static double flowerDown = 0.48, flowerUp = 0.67;
-    public static double hiveMaxVolt = 3.3, hiveMaxDistance = 5000, hiveThreshold = 650, transferStallThreshold = 2, intakeStallThreshold = 4.5;
+    public static double hiveMaxVolt = 3.3, hiveMaxDistance = 5000, hiveThreshold = 650, transferStallThreshold = 2.3, intakeStallThreshold = 4;
     public static double checkMs = 200;
     public Mode mode = Mode.STOP;
     private final Timer checkTimer = new Timer();
@@ -165,7 +165,7 @@ public class Intake {
         if (mode != Mode.IN && mode != Mode.SEMI)
             return;
 
-        boolean detected = detected();
+        boolean detected = intakeStalling();
         if (detected && previouslyDetected) {
             passive();
             return;

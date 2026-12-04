@@ -6,6 +6,7 @@ import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.pedropathing.math.Pose;
 import com.pedropathing.utils.Timer;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import org.firstinspires.ftc.teamcode.subsystem.Intake;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 
 import java.util.EnumMap;
@@ -16,10 +17,6 @@ import java.util.function.DoubleSupplier;
 
 @Config
 public abstract class Tele extends OpMode {
-
-    enum IntakeMode {
-        IN, OUT, STOP, SEMI, PASSIVE, TRANSFER
-    }
 
     public enum Button {
         SHOOT, IN, OUT, FLOWER, ADJUSTABLE, SHOOTER, TURRET, RESET_POSE, RESET_LOCALIZER, AIM_LEFT, AIM_RIGHT, RESET_AIM, VELOCITY_UP, VELOCITY_DOWN, MANUAL
@@ -35,11 +32,10 @@ public abstract class Tele extends OpMode {
     public static Pose start = new Pose(59, 8, Math.toRadians(90));
     public static Pose resetRed = new Pose(7, 36 + 6.25 + 2, Math.toRadians(0));
     public static Pose resetBlue = new Pose(141.5 - 7, 141.5 - 44 + 6.25, Math.toRadians(180));
-    private IntakeMode intakeMode = IntakeMode.STOP;
-    private Timer transferTimer = new Timer(), checkTimer = new Timer(), stallTimer = new Timer(), telemetryTimer = new Timer();
-    private boolean previouslyDetected = false, previouslySemi = false, previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = false, scoring = false, manual = false;
+    private Timer transferTimer = new Timer(), stallTimer = new Timer(), telemetryTimer = new Timer();
+    private boolean previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = false, scoring = false, manual = false;
     public static double targetVelocity = 2160.0, scoringAimOffset = 0.0, audienceAimOffset = 0.0;
-    public static double checkMs = 200, telemetryMs = 100;
+    public static double telemetryMs = 100;
     public static boolean currents = false;
     private final Map<Button, BooleanSupplier> buttons = new EnumMap<>(Button.class);
     private final Map<Axis, DoubleSupplier> axes = new EnumMap<>(Axis.class);
@@ -88,7 +84,6 @@ public abstract class Tele extends OpMode {
         robot.intake.lowerAdjustable();
 //        robot.intake.in();
         robot.shooter.enable();
-        intakeMode = IntakeMode.STOP;
         robot.intake.close();
         robot.intake.stop();
         robot.update();
@@ -103,35 +98,37 @@ public abstract class Tele extends OpMode {
 
         robot.follower.manual(axis(Axis.FORWARD), axis(Axis.STRAFE), axis(Axis.TURN));
 
+        Intake.Mode intakeMode = robot.intake.mode;
+
         boolean audienceSide = robot.pose().y() < 70.75;
 
         if (pressed(Button.SHOOT)) {
             transferTimer.reset();
             robot.intake.open();
             scoring = true;
-            intakeMode = IntakeMode.STOP;
+            intakeMode = Intake.Mode.STOP;
             opened = true;
         }
 
-        if (transferTimer.seconds() > 1.7 && intakeMode == IntakeMode.TRANSFER) {
-            intakeMode = IntakeMode.IN;
+        if (transferTimer.seconds() > 1.7 && intakeMode == Intake.Mode.TRANSFER) {
+            intakeMode = Intake.Mode.IN;
             robot.intake.close();
             scoring = false;
         }
 
-        if (transferTimer.seconds() > 0.2 && opened && intakeMode == IntakeMode.STOP) {
-            intakeMode = IntakeMode.TRANSFER;
+        if (transferTimer.seconds() > 0.2 && opened && intakeMode == Intake.Mode.STOP) {
+            intakeMode = Intake.Mode.TRANSFER;
             opened = false;
         }
 
         if (pressed(Button.RESET_LOCALIZER))
             robot.follower.localizer.reset();
 
-        if (intakeMode != IntakeMode.TRANSFER) {
+        if (intakeMode != Intake.Mode.TRANSFER) {
             if (pressed(Button.IN)) {
-                intakeMode = ((intakeMode == IntakeMode.IN || intakeMode == IntakeMode.SEMI || intakeMode == IntakeMode.PASSIVE)) ? IntakeMode.STOP : IntakeMode.IN;
+                intakeMode = ((intakeMode == Intake.Mode.IN || intakeMode == Intake.Mode.SEMI || intakeMode == Intake.Mode.PASSIVE)) ? Intake.Mode.STOP : Intake.Mode.IN;
             } else if (pressed(Button.OUT)) {
-                intakeMode = (intakeMode == IntakeMode.OUT) ? IntakeMode.STOP : IntakeMode.OUT;
+                intakeMode = (intakeMode == Intake.Mode.OUT) ? Intake.Mode.STOP : Intake.Mode.OUT;
             }
         }
 
@@ -139,7 +136,7 @@ public abstract class Tele extends OpMode {
             case IN:
                 robot.intake.in();
                 robot.light.in();
-                check();
+                robot.intake.check();
 //                stall();
                 break;
             case OUT:
@@ -153,7 +150,7 @@ public abstract class Tele extends OpMode {
             case PASSIVE:
                 robot.intake.passive();
                 robot.light.ready();
-                check();
+                robot.intake.check();
 //                stall();
                 break;
             case TRANSFER:
@@ -163,7 +160,7 @@ public abstract class Tele extends OpMode {
             case SEMI:
                 robot.intake.semi();
                 robot.light.in();
-                check();
+                robot.intake.check();
 //                stall();
                 break;
         }
@@ -257,7 +254,7 @@ public abstract class Tele extends OpMode {
             telemetryM.addData("Turret Angle", Math.toDegrees(robot.turret.angle()));
             telemetryM.addData("Turret Position", robot.turret.pwm());
             telemetryM.addData("Loop Time HZ", 1000 / robot.loopTime);
-            telemetryM.addData("Intake Mode", intakeMode);
+            telemetryM.addData("Intake Mode", robot.intake.mode);
             telemetryM.addData("Shooter Velocity", robot.shooter.velocity());
             telemetryM.addData("Target Velocity", robot.shooter.target());
             telemetryM.addData("Shooter Power", robot.shooter.power());
@@ -278,33 +275,8 @@ public abstract class Tele extends OpMode {
         super.stop();
     }
 
-    public void check() {
-        if (checkTimer.milliseconds() > checkMs) {
-            checkTimer.reset();
-            if (intakeMode == IntakeMode.PASSIVE)
-                return;
-
-            boolean detected = robot.intake.detected();
-            if (detected && previouslyDetected) {
-                intakeMode = IntakeMode.PASSIVE;
-                return;
-            }
-            previouslyDetected = detected;
-
-            if (intakeMode == IntakeMode.SEMI)
-                return;
-
-            boolean semi = robot.intake.transferStalling();
-            if (semi && previouslySemi) {
-                intakeMode = IntakeMode.SEMI;
-                return;
-            }
-            previouslySemi = semi;
-        }
-    }
-
     public void stall() {
-        if (stallTimer.milliseconds() > checkMs) {
+        if (stallTimer.milliseconds() > Intake.checkMs) {
             stallTimer.reset();
             boolean intakeStall = robot.intake.intakeStalling();
             if (intakeStall && previouslyIntakeStall && !wasRaised) {

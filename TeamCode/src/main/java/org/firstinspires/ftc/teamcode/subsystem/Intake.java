@@ -50,9 +50,11 @@ public class Intake {
     }
 
     public void in() {
+        if (mode != Mode.IN) {
+            previouslyDetected = false;
+            previouslySemi = false;
+        }
         mode = Mode.IN;
-        previouslyDetected = false;
-        previouslySemi = false;
         i.setPower(inIntakePower);
         t.setPower(inTransferPower);
     }
@@ -154,9 +156,12 @@ public class Intake {
     }
 
     public void check() {
-        if (checkTimer.milliseconds() < checkMs || (mode != Mode.IN && mode != Mode.SEMI))
+        if (checkTimer.milliseconds() <= checkMs)
             return;
         checkTimer.reset();
+
+        if (mode != Mode.IN && mode != Mode.SEMI)
+            return;
 
         boolean detected = detected();
         if (detected && previouslyDetected) {

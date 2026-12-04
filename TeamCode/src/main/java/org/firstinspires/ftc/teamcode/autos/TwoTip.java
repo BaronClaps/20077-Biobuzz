@@ -19,7 +19,8 @@ public class TwoTip extends CommandOpMode {
     final Alliance alliance;
     TwoTipPaths paths;
     Robot robot;
-    Husky husky;
+    //    Husky husky;
+    boolean check = false;
 
     public TwoTip(Alliance alliance) {
         this.alliance = alliance;
@@ -28,11 +29,11 @@ public class TwoTip extends CommandOpMode {
     public void init() {
         robot = new Robot(hardwareMap, alliance);
         paths = new TwoTipPaths(robot.follower, alliance);
-        husky = new Husky(hardwareMap);
+//        husky = new Husky(hardwareMap);
 
         robot.pose(paths.start());
         robot.shooter.disable();
-        robot.turret.angle(Math.toRadians(-115));
+        robot.turret.angle(Math.toRadians(-117));
         robot.intake.close();
         robot.intake.stop();
         robot.intake.lowerAdjustable();
@@ -41,7 +42,7 @@ public class TwoTip extends CommandOpMode {
 
         schedule(
                 sequential(
-                        setup(2180, 0.45, -116),
+                        setup(2180, 0.45, -117),
                         instant(() -> robot.pose(paths.start())),
                         waitUntil(() -> robot.shooter.atTarget())
                                 .raceWith(waitMs(2500)),
@@ -53,7 +54,12 @@ public class TwoTip extends CommandOpMode {
                                 .raceWith(waitMs(2000)),
                         setup(2180, 0.455, 35),
                         paths.spikeShoot()
+                                .with(
+                                        waitMs(250)
+                                                .then(check())
+                                )
                                 .raceWith(waitMs(5000)),
+                        noCheck(),
                         waitMs(500),
                         robot.shoot(),
                         robot.intake.raiseAdjustable,
@@ -68,8 +74,13 @@ public class TwoTip extends CommandOpMode {
                         setup(2180, 0.455, 35),
                         waitMs(2000),
                         paths.flower1Shoot()
+                                .with(
+                                        waitMs(250)
+                                                .then(check())
+                                )
                                 .raceWith(waitMs(2000)),
 //                        robot.intake.lowerAdjustable,
+                        noCheck(),
                         robot.shoot(),
                         robot.intake.raiseAdjustable,
                         robot.intake(),
@@ -94,7 +105,9 @@ public class TwoTip extends CommandOpMode {
                                                 .then(
                                                         robot.intake.raiseAdjustable,
                                                         robot.intake.raiseFlower
-                                                )
+                                                ),
+                                        waitMs(250)
+                                                .then(check())
                                 )
                                 .raceWith(waitMs(5000)),
 //                        robot.intake.lowerAdjustable,
@@ -112,24 +125,27 @@ public class TwoTip extends CommandOpMode {
 ////                                                .raceWith(waitMs(2000))
 ////
 ////                                ),
-                                sequential(
-                                        paths.score(),
-                                        waitMs(500),
-                                        robot.shoot(),
-                                        paths.park()
-                                                .with(
-                                                        robot.intake.raiseFlower,
-                                                        robot.intake.raiseAdjustable,
-                                                        robot.intake.stop,
-                                                        robot.shooter.disable
-                                                )
-                                                .raceWith(waitMs(2000))
-                                )
+                        noCheck(),
+                        sequential(
+                                paths.score(),
+                                waitMs(500),
+                                robot.shoot(),
+                                paths.park()
+                                        .with(
+                                                robot.intake.raiseFlower,
+                                                robot.intake.raiseAdjustable,
+                                                robot.intake.stop,
+                                                robot.shooter.disable
+                                        )
+                                        .raceWith(waitMs(2000))
+                        )
 //                        )
                 ),
                 Commands.infinite(() -> {
                             robot.update();
-                            robot.intake.check();
+                            if (check) {
+                                robot.intake.check();
+                            }
                             robot.shooter.enable();
                             telemetry.addData("pose", robot.pose());
                             telemetry.addData("intake", robot.intake.mode);
@@ -159,5 +175,13 @@ public class TwoTip extends CommandOpMode {
     public void stop() {
         Tele.start = robot.pose();
         super.stop();
+    }
+
+    public CommandBuilder check() {
+        return instant(() -> check = true);
+    }
+
+    public CommandBuilder noCheck() {
+        return instant(() -> check = false);
     }
 }

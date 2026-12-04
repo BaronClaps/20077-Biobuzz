@@ -53,9 +53,9 @@ public class Intake {
         if (mode != Mode.IN) {
             previouslyDetected = false;
             previouslySemi = false;
+            checkTimer.reset();
         }
         mode = Mode.IN;
-        checkTimer.reset();
         i.setPower(inIntakePower);
         t.setPower(inTransferPower);
     }
@@ -176,7 +176,7 @@ public class Intake {
         if (mode == Mode.SEMI)
             return;
 
-        boolean semi = t.raw().getCurrent(CurrentUnit.AMPS) > transferStallThreshold;
+        boolean semi = transferStalling();
         if (semi && previouslySemi) {
             semi();
             return;

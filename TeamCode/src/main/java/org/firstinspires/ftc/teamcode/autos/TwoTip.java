@@ -132,6 +132,7 @@ public class TwoTip extends CommandOpMode {
                             robot.intake.check();
                             robot.shooter.enable();
                             telemetry.addData("pose", robot.pose());
+                            telemetry.addData("intake", robot.intake.mode);
 //                            telemetry.addData("#", husky.tagsVisible());
 //                            telemetry.addData("tipped", husky.tipped());
                             telemetry.update();

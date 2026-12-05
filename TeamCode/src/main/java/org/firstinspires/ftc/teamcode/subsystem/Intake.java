@@ -22,7 +22,7 @@ public class Intake {
     public final Servo gate, adjustableLeft, adjustableRight, flowerLeft, flowerRight;
     public final DigitalChannel beam;
     public final AnalogInput hive;
-    public static double inIntakePower = 0.85, inTransferPower = 0.5, outIntakePower = -.75, outTransferPower = -0.6, shootIntakePower = 0.5, shootTransferPower = 0.5, passiveIntakePower = 0.7, passiveTransferPower = 0;
+    public static double inIntakePower = 0.85, inTransferPower = 0.7, outIntakePower = -.75, outTransferPower = -0.6, shootIntakePower = 0.5, shootTransferPower = 0.5, passiveIntakePower = 0.7, passiveTransferPower = 0;
     public static double gateOpen = 0.77, gateClosed = 0.88;
     public static double adjustableDown = 0.45, adjustableUp = 0.14;
     public static double flowerDown = 0.48, flowerUp = 0.67;

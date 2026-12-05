@@ -19,7 +19,7 @@ import java.util.function.DoubleSupplier;
 public abstract class Tele extends OpMode {
 
     public enum Button {
-        SHOOT, IN, OUT, FLOWER, ADJUSTABLE, SHOOTER, TURRET, RESET_POSE, RESET_LOCALIZER, AIM_LEFT, AIM_RIGHT, RESET_AIM, VELOCITY_UP, VELOCITY_DOWN, MANUAL, REACTIVATE
+        SHOOT, IN, OUT, FLOWER, ADJUSTABLE, SHOOTER, TURRET, RESET_POSE, RESET_LOCALIZER, AIM_LEFT, AIM_RIGHT, RESET_AIM, VELOCITY_UP, VELOCITY_DOWN, MANUAL, REACTIVATE, BRIEF_OUTTAKE
     }
 
     public enum Axis {
@@ -32,11 +32,12 @@ public abstract class Tele extends OpMode {
     public static Pose start = new Pose(59, 8, Math.toRadians(90));
     public static Pose resetRed = new Pose(7, 36 + 6.25 + 2, Math.toRadians(0));
     public static Pose resetBlue = new Pose(141.5 - 7, 141.5 - 44 + 6.25, Math.toRadians(180));
-    private Timer transferTimer = new Timer(), stallTimer = new Timer(), telemetryTimer = new Timer();
-    private boolean previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = false, scoring = false, manual = false;
+    private Timer transferTimer = new Timer(), stallTimer = new Timer(), telemetryTimer = new Timer(), previousIntake = new Timer();
+    private boolean previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = false, scoring = false, manual = false, brief = false;
     public static double targetVelocity = 2160.0, scoringAimOffset = 0.0, audienceAimOffset = 0.0;
     public static double telemetryMs = 100;
     public static boolean currents = false;
+    private Intake.Mode previousIntakeState;
     private final Map<Button, BooleanSupplier> buttons = new EnumMap<>(Button.class);
     private final Map<Axis, DoubleSupplier> axes = new EnumMap<>(Axis.class);
     private final EnumSet<Button> pressed = EnumSet.noneOf(Button.class);
@@ -110,9 +111,6 @@ public abstract class Tele extends OpMode {
             opened = true;
         }
 
-        if (pressed(Button.REACTIVATE))
-            robot.intake.in();
-
         if (transferTimer.seconds() > 1.7 && intakeMode == Intake.Mode.TRANSFER) {
             intakeMode = Intake.Mode.IN;
             robot.intake.close();
@@ -172,6 +170,30 @@ public abstract class Tele extends OpMode {
             flower = !flower;
             if (flower)
                 adjustable = false;
+        }
+
+        if (pressed(Button.BRIEF_OUTTAKE)) {
+            previousIntakeState = intakeMode;
+            robot.intake.out();
+            previousIntake.reset();
+            brief = true;
+        }
+
+        if (previousIntake.milliseconds() < 1000 && intakeMode == Intake.Mode.OUT && brief) {
+            robot.intake.mode = previousIntakeState;
+            brief = false;
+        }
+
+        if (pressed(Button.REACTIVATE)) {
+            previousIntakeState = intakeMode;
+            robot.intake.transfer();
+            previousIntake.reset();
+            brief = true;
+        }
+
+        if (previousIntake.milliseconds() < 150 && intakeMode == Intake.Mode.TRANSFER && brief) {
+            robot.intake.mode = previousIntakeState;
+            brief = false;
         }
 
         if (pressed(Button.ADJUSTABLE))

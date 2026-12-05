@@ -79,7 +79,7 @@ public class TwoTip extends CommandOpMode {
                                                 .then(check())
                                 )
                                 .raceWith(waitMs(2000)),
-//                        robot.intake.lowerAdjustable,
+                        robot.intake.lowerAdjustable,
                         noCheck(),
                         robot.shoot(),
                         robot.intake.raiseAdjustable,

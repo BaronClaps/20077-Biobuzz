@@ -11,6 +11,7 @@ import com.pedropathing.paths.interpolator.Interpolator;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 
+import static com.pedropathing.api.Paths.curve;
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
@@ -19,7 +20,7 @@ public class TwoTipPaths {
     public final PoseFactory poseFactory;
     public final Follower follower;
 
-    public final Pose start, spike, flower1, flower1Control1, flower1Control2, flower2, flower2Control1, flower2Control2, scan, score, parkControl, park;
+    public final Pose start, spike, spikeScoreControl, flower1, flower1Control1, flower1Control2, flower2, flower2Control1, flower2Control2, scan, score, parkControl, park;
 
     public TwoTipPaths(Follower follower, Alliance alliance) {
         this.follower = follower;
@@ -33,6 +34,8 @@ public class TwoTipPaths {
         start = poseFactory.of(88.75+23.622, 134.5, 0);
 
         spike = poseFactory.of(135, 134.5, 0);
+
+        spikeScoreControl = poseFactory.of(112, 100, 90);
 
         flower1 = poseFactory.of(95, 11.5, 270);
         flower1Control1 = poseFactory.of(112, 40, 0);
@@ -62,7 +65,7 @@ public class TwoTipPaths {
 
     public CommandBuilder spikeShoot() {
         return follow(follower,
-                line(spike, score)
+                curve(spike, spikeScoreControl, score)
                         .linear(spike, score));
     }
 

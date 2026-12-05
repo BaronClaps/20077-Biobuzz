@@ -28,7 +28,8 @@ public class DualTele extends Tele {
         bind(Button.VELOCITY_UP, gamepad2::dpadUpWasPressed);
         bind(Button.VELOCITY_DOWN, gamepad2::dpadDownWasPressed);
         bind(Button.TURRET, gamepad2::aWasPressed);
-        bind(Button.MANUAL, gamepad2::bWasPressed);
-        bind(Button.REACTIVATE, gamepad2::yWasPressed);
+        bind(Button.MANUAL, gamepad2::xWasPressed);
+        bind(Button.REACTIVATE, gamepad2::bWasPressed);
+        bind(Button.BRIEF_OUTTAKE, gamepad2::yWasPressed);
     }
 }

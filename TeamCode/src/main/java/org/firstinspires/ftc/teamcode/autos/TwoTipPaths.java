@@ -20,7 +20,7 @@ public class TwoTipPaths {
     public final PoseFactory poseFactory;
     public final Follower follower;
 
-    public final Pose start, spike, spikeScoreControl, flower1, flower1Control1, flower1Control2, flower2, flower2Control1, flower2Control2, scan, score, parkControl, park;
+    public final Pose start, spike, spikeScoreControl, parkControl1, flower1, flower1Control1, flower1Control2, flower2, flower2Control1, flower2Control2, scan, score, parkControl2, park;
 
     public TwoTipPaths(Follower follower, Alliance alliance) {
         this.follower = follower;
@@ -48,7 +48,8 @@ public class TwoTipPaths {
         scan = poseFactory.of(96, 27, 90);
         score = poseFactory.of(112, 11.5, 90);
 
-        parkControl = poseFactory.of(112, 50, 90);
+        parkControl1 = poseFactory.of(127, 115, 90);
+        parkControl2 = poseFactory.of(112, 50, 90);
         park = poseFactory.of(127, 44,  90);
     }
 
@@ -110,9 +111,15 @@ public class TwoTipPaths {
                         .constant(park));
     }
 
-    public CommandBuilder park() {
+    public CommandBuilder park1() {
         return follow(follower,
-                Paths.curve(score, parkControl, park)
+                Paths.curve(score, parkControl1, park)
+                        .constant(park));
+    }
+
+    public CommandBuilder park2() {
+        return follow(follower,
+                Paths.curve(score, parkControl2, park)
                         .constant(park));
     }
 }

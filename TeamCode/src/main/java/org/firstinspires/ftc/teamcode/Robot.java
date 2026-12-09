@@ -30,7 +30,7 @@ public class Robot {
     public final Shooter shooter;
     public final Turret turret;
     public final Follower follower;
-    public final Light light;
+//    public final Light light;
     private final Map<String, DcMotorEx> driveMotors = new LinkedHashMap<>();
     private final List<LynxModule> hubs;
     private final Timer loop = new Timer();
@@ -43,7 +43,7 @@ public class Robot {
         shooter = new Shooter(hardwareMap);
         turret = new Turret(hardwareMap);
         follower = Constants.create(hardwareMap);
-        light = new Light(hardwareMap);
+        // light = new Light(hardwareMap);
 
         MecanumConfig drive = Constants.drivetrainConfig;
         for (String name : new String[]{drive.frontLeftName.get(), drive.frontRightName.get(), drive.backLeftName.get(), drive.backRightName.get()}) {

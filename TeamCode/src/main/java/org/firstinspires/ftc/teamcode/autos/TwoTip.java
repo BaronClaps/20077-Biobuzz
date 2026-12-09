@@ -53,11 +53,11 @@ public class TwoTip extends CommandOpMode {
                         paths.spike()
                                 .raceWith(waitMs(2000)),
                         setup(2180, 0.455, 35),
+                        paths.park1()
+                                .with(waitMs(250).then(check()))
+                                .raceWith(waitMs(2000)),
+                        waitMs(500),
                         paths.spikeShoot()
-                                .with(
-                                        waitMs(250)
-                                                .then(check())
-                                )
                                 .raceWith(waitMs(5000)),
                         noCheck(),
                         waitMs(500),
@@ -130,7 +130,7 @@ public class TwoTip extends CommandOpMode {
                                 paths.score(),
                                 waitMs(500),
                                 robot.shoot(),
-                                paths.park()
+                                paths.park2()
                                         .with(
                                                 robot.intake.raiseFlower,
                                                 robot.intake.raiseAdjustable,

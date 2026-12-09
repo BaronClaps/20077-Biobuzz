@@ -136,31 +136,31 @@ public abstract class Tele extends OpMode {
         switch (intakeMode) {
             case IN:
                 robot.intake.in();
-                robot.light.in();
+//                robot.light.in();
                 robot.intake.check();
 //                stall();
                 break;
             case OUT:
                 robot.intake.out();
-                robot.light.out();
+//                robot.light.out();
                 break;
             case STOP:
                 robot.intake.stop();
-                robot.light.stop();
+//                robot.light.stop();
                 break;
             case PASSIVE:
                 robot.intake.passive();
-                robot.light.ready();
+//                robot.light.ready();
                 robot.intake.check();
 //                stall();
                 break;
             case TRANSFER:
                 robot.intake.transfer();
-                robot.light.shoot();
+                //                robot.light.shoot();
                 break;
             case SEMI:
                 robot.intake.semi();
-                robot.light.in();
+//                robot.light.in();
                 robot.intake.check();
 //                stall();
                 break;
@@ -296,7 +296,7 @@ public abstract class Tele extends OpMode {
     }
 
     public void stop() {
-        robot.light.off();
+//        robot.light.off();
         super.stop();
     }
 

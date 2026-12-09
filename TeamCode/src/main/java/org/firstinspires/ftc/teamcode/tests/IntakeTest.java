@@ -31,9 +31,9 @@ public class IntakeTest extends OpMode {
         else if (gamepad1.leftTriggerWasPressed())
             intake.close();
 
-        telemetry.addData("detected?", intake.detected());
-        telemetry.addData("hive distance", intake.hiveDistance());
-        telemetry.addData("hive detected", intake.hiveDetected());
+        telemetry.addData("detected?", intake.intakeStalling());
+//        telemetry.addData("hive distance", intake.hiveDistance());
+//        telemetry.addData("hive detected", intake.hiveDetected());
         telemetry.update();
     }
 }

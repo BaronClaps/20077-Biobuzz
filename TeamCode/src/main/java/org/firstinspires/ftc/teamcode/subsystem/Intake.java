@@ -19,9 +19,9 @@ public class Intake {
     }
 
     public final CachedMotor i, t;
-    public final Servo gate, adjustableLeft, adjustableRight, flowerLeft, flowerRight;
-    public final DigitalChannel beam;
-    public final AnalogInput hive;
+    public final Servo gate, adjustableRight, flowerRight;
+//    public final DigitalChannel beam;
+//    public final AnalogInput hive;
     public static double inIntakePower = 0.85, inTransferPower = 0.7, outIntakePower = -.75, outTransferPower = -0.6, shootIntakePower = 0.5, shootTransferPower = 0.5, passiveIntakePower = 0.7, passiveTransferPower = 0;
     public static double gateOpen = 0.77, gateClosed = 0.88;
     public static double adjustableDown = 0.45, adjustableUp = 0.14;
@@ -41,12 +41,12 @@ public class Intake {
         i.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         t.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         gate = hardwareMap.get(Servo.class, "gate");
-        flowerLeft = hardwareMap.get(Servo.class, "flowerLeft");
+//        flowerLeft = hardwareMap.get(Servo.class, "flowerLeft");
         flowerRight = hardwareMap.get(Servo.class, "flowerRight");
-        adjustableLeft = hardwareMap.get(Servo.class, "adjLeft");
+//        adjustableLeft = hardwareMap.get(Servo.class, "adjLeft");
         adjustableRight = hardwareMap.get(Servo.class, "adjRight");
-        beam = hardwareMap.get(DigitalChannel.class, "beam");
-        hive = hardwareMap.get(AnalogInput.class, "hive");
+        // beam = hardwareMap.get(DigitalChannel.class, "beam");
+//        hive = hardwareMap.get(AnalogInput.class, "hive");
     }
 
     public void in() {
@@ -99,32 +99,32 @@ public class Intake {
     }
 
     public void setFlower(double position) {
-        flowerLeft.setPosition(position);
+//        flowerLeft.setPosition(position);
         flowerRight.setPosition(position);
     }
 
     public void setAdjustable(double position) {
-        adjustableLeft.setPosition(position);
+//        adjustableLeft.setPosition(position);
         adjustableRight.setPosition(position);
     }
 
     public void raiseFlower() {
-        flowerLeft.setPosition(flowerUp);
+//        flowerLeft.setPosition(flowerUp);
         flowerRight.setPosition(flowerUp);
     }
 
     public void lowerFlower() {
-        flowerLeft.setPosition(flowerDown);
+//        flowerLeft.setPosition(flowerDown);
         flowerRight.setPosition(flowerDown);
     }
 
     public void raiseAdjustable() {
-        adjustableLeft.setPosition(adjustableUp);
+//        adjustableLeft.setPosition(adjustableUp);
         adjustableRight.setPosition(adjustableUp);
     }
 
     public void lowerAdjustable() {
-        adjustableLeft.setPosition(adjustableDown);
+//        adjustableLeft.setPosition(adjustableDown);
         adjustableRight.setPosition(adjustableDown);
     }
 
@@ -136,17 +136,17 @@ public class Intake {
         return String.format(Locale.US, "intake: %.2fA\ntransfer: %.2fA", i.raw().getCurrent(CurrentUnit.AMPS), t.raw().getCurrent(CurrentUnit.AMPS));
     }
 
-    public boolean detected() {
-        return beam.getState() == false;
-    }
+//    public boolean detected() {
+//        return beam.getState() == false;
+//    }
 
-    public boolean hiveDetected() {
-        return hiveDistance() > hiveThreshold;
-    }
-
-    public double hiveDistance() {
-        return (hive.getVoltage() / hiveMaxVolt) * hiveMaxDistance;
-    }
+//    public boolean hiveDetected() {
+//        return hiveDistance() > hiveThreshold;
+//    }
+//
+//    public double hiveDistance() {
+//        return (hive.getVoltage() / hiveMaxVolt) * hiveMaxDistance;
+//    }
 
     public boolean transferStalling() {
         return t.raw().isOverCurrent();

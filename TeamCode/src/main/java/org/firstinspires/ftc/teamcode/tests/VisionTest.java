@@ -54,7 +54,7 @@ public class VisionTest extends LinearOpMode {
                 driveResult = "";
             }
             if (driving) {
-                if (!intake.detected()) beamSince = 0;
+                if (!intake.intakeStalling()) beamSince = 0;
                 else if (beamSince == 0) beamSince = System.nanoTime();
             }
             boolean full = driving && beamSince != 0 && ms(beamSince) >= Pickup.fullBeamMs;

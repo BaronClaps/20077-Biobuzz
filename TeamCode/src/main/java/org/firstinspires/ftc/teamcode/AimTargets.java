@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode;
 
+import static java.lang.Math.abs;
+import static java.lang.Math.pow;
+
 import com.acmerobotics.dashboard.config.Config;
 import com.pedropathing.math.Pose;
 
@@ -12,7 +15,7 @@ public class AimTargets {
     public static double redScoringX = 57.5, redScoringY = 86;
     public static double redAudienceX = 57.5, redAudienceY = 55.5;
 
-    public static Pose target(Alliance a, Pose currentPose) {
+    public static Pose aim(Alliance a, Pose currentPose) {
         if (a == Alliance.BLUE) {
             if (currentPose.y() > 70.75) {
                 return new Pose(blueScoringX, blueScoringY);
@@ -26,5 +29,18 @@ public class AimTargets {
                 return new Pose(redAudienceX, redAudienceY);
             }
         }
+    }
+
+    public static Pose target(Alliance a, Pose currentPose) {
+        Pose normal = aim(a, currentPose);
+//        return normal.plus(Pose.zero().withX(offset(currentPose.x() - normal.x())));
+        return normal;
+    }
+
+    public static double offset(double delta) {
+        boolean positive = delta >= 0;
+        double abs = abs(delta);
+        double regress = (pow(abs, 2) * -0.0025) + (0.275 * abs) - 2.5;
+        return regress * (positive ? -1: 1);
     }
 }

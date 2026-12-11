@@ -89,7 +89,6 @@ import java.util.Locale;
  * voltage printed on the final screen.
  */
 @Config
-@Disabled
 @TeleOp(name = "Shooter AutoTuner", group = "Tests")
 public class ShooterAutoTuner extends LinearOpMode {
 

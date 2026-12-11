@@ -19,7 +19,7 @@ public class Shooter {
     private final CachedMotor bottom;
     private final Servo hood;
     private double target = 0, current = 0, hoodPosition, power;
-    public static double kS = 0.0638, kV = 0.00032320, kP = 0.0042, useRaw = 120, targetThreshold = 40;
+    public static double kS = 0.0612, kV = 0.00035246, kP = 0.00612, useRaw = 120, targetThreshold = 40;
     public static double hoodMin = 0.2, hoodMax = 0.5;
     public static double writeThreshold = 0.01, settleMs = 20;
     private long inBandSince = -1;
@@ -103,7 +103,7 @@ public class Shooter {
     }
 
     public void regress(double distance) {
-        target(Math.round((3.21 * distance + 1997) / 20.0) * 20.0);
+        target(Math.round((2 * distance + 2100) / 20.0) * 20.0);
     }
 
     public double current() {

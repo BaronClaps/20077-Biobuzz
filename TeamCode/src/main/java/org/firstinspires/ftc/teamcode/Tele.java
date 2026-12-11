@@ -32,9 +32,9 @@ public abstract class Tele extends OpMode {
     public static Pose start = new Pose(59, 8, Math.toRadians(90));
     public static Pose resetRed = new Pose(7, 36 + 6.25 + 2, Math.toRadians(0));
     public static Pose resetBlue = new Pose(141.5 - 7, 141.5 - 44 + 6.25, Math.toRadians(180));
-    private Timer transferTimer = new Timer(), stallTimer = new Timer(), telemetryTimer = new Timer(), previousIntake = new Timer();
+    private Timer transferTimer = new Timer(), stallTimer = new Timer(), telemetryTimer = new Timer(), previousIntake = new Timer(), trollTimer = new Timer();
     private boolean previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = false, scoring = false, manual = false, brief = false;
-    public static double targetVelocity = 2160.0, scoringAimOffset = 0.0, audienceAimOffset = 0.0;
+    public static double targetVelocity = 2200.0, scoringAimOffset = 0.0, audienceAimOffset = 0.0, scoringSpeedOffset = 0.0, audienceSpeedOffset = 0.0;
     public static double telemetryMs = 100;
     public static boolean currents = false;
     private Intake.Mode previousIntakeState;
@@ -97,7 +97,26 @@ public abstract class Tele extends OpMode {
             if (button.getValue().getAsBoolean())
                 pressed.add(button.getKey());
 
-        robot.follower.manual(axis(Axis.FORWARD), axis(Axis.STRAFE), axis(Axis.TURN));
+//        double trollDirection = Math.random();
+//
+//        double trollMultiplier = 20 / trollTimer.seconds() * trollDirection * 30;
+//        if (trollMultiplier > 1) {
+//            trollMultiplier = 1;
+//        }
+//        if (trollTimer.seconds() > 80) {
+//            trollTimer.reset();
+//        }
+//
+//
+//        double trollSpin = Math.random() * 2;
+//        if (trollDirection > 0.5) {
+//            trollSpin *= -1;
+//        }
+
+//        robot.follower.manual(axis(Axis.FORWARD) * trollMultiplier, axis(Axis.STRAFE) * trollMultiplier, axis(Axis.TURN) * trollMultiplier + trollSpin);
+
+        double slowMultiplier = 1;
+        robot.follower.manual(axis(Axis.FORWARD) * slowMultiplier, axis(Axis.STRAFE) * slowMultiplier, axis(Axis.TURN) * slowMultiplier);
 
         Intake.Mode intakeMode = robot.intake.mode;
 
@@ -179,7 +198,7 @@ public abstract class Tele extends OpMode {
             brief = true;
         }
 
-        if (previousIntake.milliseconds() < 1000 && intakeMode == Intake.Mode.OUT && brief) {
+        if (previousIntake.milliseconds() < 1500 && intakeMode == Intake.Mode.OUT && brief) {
             robot.intake.mode = previousIntakeState;
             brief = false;
         }
@@ -222,6 +241,8 @@ public abstract class Tele extends OpMode {
             robot.pose(alliance == Alliance.RED ? resetRed : resetBlue);
             scoringAimOffset = 0;
             audienceAimOffset = 0;
+            scoringSpeedOffset = 0;
+            audienceSpeedOffset = 0;
         }
 
         if (pressed(Button.AIM_LEFT)) {
@@ -245,11 +266,21 @@ public abstract class Tele extends OpMode {
             audienceAimOffset = 0;
         }
 
-        if (pressed(Button.VELOCITY_UP))
-            targetVelocity += 20;
+        if (pressed(Button.VELOCITY_UP)) {
+            if (audienceSide) {
+                audienceSpeedOffset += 20;
+            } else {
+                scoringSpeedOffset += 20;
+            }
+        }
 
-        if (pressed(Button.VELOCITY_DOWN))
-            targetVelocity -= 20;
+        if (pressed(Button.VELOCITY_DOWN)) {
+            if (audienceSide) {
+                audienceSpeedOffset -= 20;
+            } else {
+                scoringSpeedOffset -= 20;
+            }
+        }
 
         if (pressed(Button.MANUAL))
             manual = !manual;
@@ -261,11 +292,11 @@ public abstract class Tele extends OpMode {
 
         if (scoring) {
             robot.turret.angle(robot.turret.returnFace(AimTargets.target(alliance, robot.pose()).plus(Pose.zero().withX(audienceSide ? audienceAimOffset : scoringAimOffset)), robot.pose()));
-
+            double speedOffset = audienceSide ? audienceSpeedOffset : scoringSpeedOffset;
             if (manual)
-                robot.shooter.target(targetVelocity);
+                robot.shooter.target(targetVelocity + speedOffset);
             else
-                robot.shooter.regress(distance);
+                robot.shooter.regress(distance + speedOffset);
         } else {
             robot.turret.angle(0);
             robot.shooter.target(2160);
@@ -283,12 +314,14 @@ public abstract class Tele extends OpMode {
             telemetryM.addData("Shooter Velocity", robot.shooter.velocity());
             telemetryM.addData("Target Velocity", robot.shooter.target());
             telemetryM.addData("Shooter Power", robot.shooter.power());
-            telemetryM.addData("Distance from Target", distance);
+            telemetryM.addData("Distance from  ", distance);
             telemetryM.addData("Scoring Offset", scoringAimOffset);
             telemetryM.addData("Audience Offset", audienceAimOffset);
             telemetryM.addData("Intake Over Current", robot.intake.intakeStalling());
             telemetryM.addData("Transfer Over Current", robot.intake.transferStalling());
             telemetryM.addData("Scoring", scoring);
+            telemetryM.addData("Manual", manual);
+            telemetryM.addData("Delta X", robot.pose().x() - AimTargets.aim(alliance, robot.pose()).x());
             if (currents)
                 telemetryM.addLine(robot.currentBreakdown());
             telemetryM.update();

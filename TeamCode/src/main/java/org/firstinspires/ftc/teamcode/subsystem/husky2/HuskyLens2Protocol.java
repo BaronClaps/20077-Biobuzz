@@ -20,6 +20,7 @@ public final class HuskyLens2Protocol {
     public static final int FIELDS = 14; // fixed numeric part at the start of data
 
     public static byte[] frame(int cmd, int algo, byte[] data) {
+        if (data.length > 255) throw new IllegalArgumentException("data longer than 255 bytes");
         byte[] f = new byte[HEADER + data.length + 1];
         f[0] = 0x55;
         f[1] = (byte) 0xAA;
@@ -52,13 +53,16 @@ public final class HuskyLens2Protocol {
     /** Signed 16-bit data field at data offset i. */
     public static int s16(byte[] frame, int i) { return (short) ((frame[HEADER + i] & 0xFF) | (frame[HEADER + i + 1] << 8)); }
 
-    /** RETURN_ARGS success flag (data[1] == 0). */
-    public static boolean ok(byte[] frame) { return cmd(frame) == RETURN_ARGS && u8(frame, 1) == 0; }
+    /** RETURN_ARGS success flag (data[1] == 0). False for null (no reply). */
+    public static boolean ok(byte[] frame) { return frame != null && cmd(frame) == RETURN_ARGS && u8(frame, 1) == 0; }
 
     /** First int argument of a RETURN_ARGS frame (the learned ID for LEARN), 0 if none. */
-    public static int arg0(byte[] frame) { return u8(frame, 0) > 0 ? s16(frame, 2) : 0; }
+    public static int arg0(byte[] frame) { return u8(frame, 0) > 0 ? u8(frame, 2) | u8(frame, 3) << 8 : 0; }
 
-    /** Turns a byte stream into checked frames. Bytes outside a frame (idle reads, the register byte) are skipped. */
+    /**
+     * Turns a byte stream into checked frames. Bytes outside a frame (idle reads, the register byte) are skipped.
+     * Every reply the camera sends carries the 14 fixed bytes, so shorter frames are dropped rather than parsed past their end.
+     */
     public static final class Parser {
         private final byte[] buf = new byte[HEADER + 255 + 1];
         private int n = 0;
@@ -72,7 +76,7 @@ public final class HuskyLens2Protocol {
             if (n < HEADER || n < HEADER + (buf[4] & 0xFF) + 1) return null;
             int len = n;
             n = 0;
-            if (checksum(buf, len - 1) != buf[len - 1]) return null;
+            if (checksum(buf, len - 1) != buf[len - 1] || (buf[4] & 0xFF) < FIELDS) return null;
             byte[] out = new byte[len];
             System.arraycopy(buf, 0, out, 0, len);
             return out;

@@ -3,8 +3,7 @@ package org.firstinspires.ftc.teamcode.subsystem.husky2;
 import static org.firstinspires.ftc.teamcode.subsystem.husky2.HuskyLens2Protocol.*;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -83,7 +82,7 @@ public class HuskyLens2ProtocolTest {
         assertTrue(ok(f));
         assertEquals(7, arg0(f));
         d[1] = 1;
-        assertTrue(!ok(frame(RETURN_ARGS, 0, d)));
+        assertFalse(ok(frame(RETURN_ARGS, 0, d)));
     }
 
     @Test
@@ -93,6 +92,7 @@ public class HuskyLens2ProtocolTest {
                 .putShort(2, (short) 300).putShort(4, (short) 200).putShort(6, (short) -45).putShort(8, (short) 120);
         Arrow a = new Arrow(frame(RETURN_ARROW, 12, d));
         assertEquals(1, a.level);
+        assertEquals(200, a.yTarget);
         assertEquals(300, a.xTarget);
         assertEquals(-45, a.angle);
         assertEquals(120, a.length);
@@ -102,8 +102,48 @@ public class HuskyLens2ProtocolTest {
     public void truncatedStringDoesNotThrow() {
         byte[] d = new byte[FIELDS + 2];
         d[FIELDS] = 9; // claims 9 name bytes, only 1 present
-        assertNotNull(new Block(frame(RETURN_BLOCK, 16, d)).name);
-        assertNull(new Parser().feed((byte) 0xAA));
+        assertEquals("", new Block(frame(RETURN_BLOCK, 16, d)).name);
+    }
+
+    @Test
+    public void nameAndContentBothParse() {
+        Block b = new Block(frame(RETURN_BLOCK, 11, block(1, 0, 0, 0, 0, 0, "hi", "abc")));
+        assertEquals("hi", b.name);
+        assertEquals("abc", b.content);
+    }
+
+    @Test
+    public void shortFramesAreDropped() {
+        // a checksum-valid reply without the 14 fixed bytes would make Block/ok/arg0 read past the end
+        assertTrue(feedAll(new Parser(), frame(RETURN_BLOCK, 1, new byte[0])).isEmpty());
+        assertTrue(feedAll(new Parser(), frame(RETURN_ARGS, 0, new byte[FIELDS - 1])).isEmpty());
+    }
+
+    @Test
+    public void strayHeaderByteBeforeFrameResyncs() {
+        assertEquals(1, feedAll(new Parser(), concat(new byte[]{0x55}, frame(RETURN_INFO, 0, new byte[FIELDS]))).size());
+    }
+
+    @Test
+    public void maxLengthFramesParseBackToBack() {
+        byte[] d = new byte[255];
+        d[254] = 42;
+        List<byte[]> frames = feedAll(new Parser(), concat(frame(RETURN_BLOCK, 7, d), frame(RETURN_BLOCK, 7, d)));
+        assertEquals(2, frames.size());
+        assertEquals(42, u8(frames.get(1), 254));
+    }
+
+    @Test
+    public void arg0NeedsAnIntArgAndOkNeedsReturnArgs() {
+        byte[] d = new byte[FIELDS];
+        d[2] = 7; // value present but count 0
+        assertEquals(0, arg0(frame(RETURN_ARGS, 0, d)));
+        assertFalse(ok(frame(RETURN_INFO, 0, new byte[FIELDS]))); // data[1] == 0 but wrong command
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void frameRejectsOversizeData() {
+        frame(KNOCK, 0, new byte[256]);
     }
 
     static byte[] block(int id, int x, int y, int w, int h, float conf, String name, String content) {

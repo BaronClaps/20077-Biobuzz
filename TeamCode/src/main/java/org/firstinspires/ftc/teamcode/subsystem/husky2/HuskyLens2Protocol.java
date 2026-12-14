@@ -3,6 +3,8 @@ package org.firstinspires.ftc.teamcode.subsystem.husky2;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * HUSKYLENS 2 wire protocol, no SDK classes so it runs in PC unit tests.
@@ -83,6 +85,17 @@ public final class HuskyLens2Protocol {
         }
 
         public void reset() { n = 0; }
+
+        /** True between frames (not partway through one). */
+        public boolean idle() { return n == 0; }
+    }
+
+    /** One GET_RESULT reply. Line tracking fills arrows; every other algorithm fills blocks. */
+    public static final class Result {
+        public final int maxId;
+        public final List<Block> blocks = new ArrayList<>();
+        public final List<Arrow> arrows = new ArrayList<>();
+        public Result(int maxId) { this.maxId = maxId; }
     }
 
     /** One detected object from RETURN_BLOCK. Coordinates are pixels on the 640x480 screen; (x, y) is the box centre. */

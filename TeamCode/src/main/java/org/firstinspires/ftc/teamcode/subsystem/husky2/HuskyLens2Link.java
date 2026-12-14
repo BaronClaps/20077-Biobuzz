@@ -1,0 +1,169 @@
+package org.firstinspires.ftc.teamcode.subsystem.husky2;
+
+import static org.firstinspires.ftc.teamcode.subsystem.husky2.HuskyLens2Protocol.*;
+
+/**
+ * Request/reply logic for the HUSKYLENS 2 over any byte bus. Pure Java so PC tests can drive it with a fake camera;
+ * HuskyLens2 plugs in the hub's I2C.
+ *
+ * Replies carry no request tag, so a late reply could be taken for the answer to a newer request. Two guards stop that:
+ * replies already queued are drained before each request, and each timed-out request is counted as "owed" so its reply
+ * is thrown away whenever it does arrive. This assumes the camera answers requests in order.
+ */
+public final class HuskyLens2Link {
+    /** One bus transaction each: send a whole frame, or read a fixed-size chunk (idle bytes when nothing is queued). */
+    public interface Bus {
+        void write(byte[] frame);
+        byte[] read();
+    }
+
+    static final int MAX_RESULTS = 64; // sanity cap on the counts in RETURN_INFO
+    static final int MAX_OWED = 3; // shortcut: if the camera silently drops requests, up to 3 real replies get thrown away before this recovers; knock() also resets it
+    private static final byte[] ABORT = new byte[0];
+
+    public volatile long quickMs = 300; // knock: answers fast once booted, and init shouldn't stall long
+    public volatile long slowMs = 5000; // commands that may load a model; DFRobot's Arduino library also waits 5 s
+    public volatile long resultMs = 300; // one whole getResult call
+
+    private final Bus bus;
+    private final Parser parser = new Parser();
+    private byte[] chunk = new byte[0];
+    private int pos = 0;
+    private int owed = 0; // requests that timed out; their replies are discarded when they arrive
+    private int skip = 0; // block/arrow frames still to come from a RETURN_INFO being discarded
+
+    public HuskyLens2Link(Bus bus) {
+        this.bus = bus;
+    }
+
+    /** Handshake, up to 3 tries. Any RETURN_ARGS proves the camera is up, so this also resets the owed count. */
+    public synchronized boolean knock() {
+        owed = 0; // knocks sent while the camera booted were never received, so nothing is really owed
+        skip = 0;
+        for (int i = 0; i < 3; i++) {
+            long deadline = now() + quickMs;
+            drain(deadline);
+            bus.write(frame(KNOCK, 0, oneByte(1))); // 1 = host has large RAM
+            byte[] f = await(RETURN_ARGS, deadline);
+            if (f != null && f != ABORT) return ok(f);
+        }
+        return false;
+    }
+
+    public synchronized boolean setAlgorithm(int algo) {
+        return ok(command(frame(SET_ALGORITHM, 0, oneByte(algo)), RETURN_ARGS, now() + slowMs));
+    }
+
+    /** Returns the learned ID, or 0. Sent once: a retry could learn twice. */
+    public synchronized int learn(int algo) {
+        byte[] r = command(frame(LEARN, algo, new byte[0]), RETURN_ARGS, now() + slowMs);
+        return ok(r) ? arg0(r) : 0;
+    }
+
+    public synchronized boolean forget(int algo) {
+        return ok(command(frame(FORGET, algo, new byte[0]), RETURN_ARGS, now() + slowMs));
+    }
+
+    /** Null when the camera didn't answer in resultMs: "unknown", not "nothing seen". Not retried, so sets never mix. */
+    public synchronized Result result(int algo) {
+        long deadline = now() + resultMs;
+        byte[] info = command(frame(GET_RESULT, algo, new byte[0]), RETURN_INFO, deadline);
+        if (info == null) return null;
+        int total = s16(info, 2), blocks = s16(info, 6);
+        if (blocks < 0 || total < blocks || total > MAX_RESULTS) return null;
+        Result result = new Result(u8(info, 0));
+        for (int i = 0; i < total; i++) {
+            byte[] f = await(i < blocks ? RETURN_BLOCK : RETURN_ARROW, deadline);
+            if (f == ABORT) return null;
+            if (f == null) {
+                skip = total - i; // the rest of this set may still arrive: throw it away
+                return null;
+            }
+            if (i < blocks) result.blocks.add(new Block(f));
+            else result.arrows.add(new Arrow(f));
+        }
+        return result;
+    }
+
+    private byte[] command(byte[] request, int reply, long deadline) {
+        drain(deadline);
+        bus.write(request);
+        byte[] f = await(reply, deadline);
+        if (f == null && owed < MAX_OWED) owed++; // timed out: its reply may still come
+        return f == ABORT ? null : f;
+    }
+
+    /** Routes whatever the camera already has queued, until a read comes back as pure idle bytes. */
+    private void drain(long deadline) {
+        while (!Thread.currentThread().isInterrupted() && now() < deadline) {
+            byte[] b = bus.read();
+            boolean busy = !parser.idle() || hasHeader(b);
+            for (byte x : b) {
+                byte[] f = parser.feed(x);
+                if (f != null) {
+                    route(f, -1);
+                    busy = true;
+                }
+            }
+            if (!busy && parser.idle()) break;
+        }
+        parser.reset();
+        chunk = new byte[0];
+        pos = 0;
+    }
+
+    /** Next frame that answers {@code cmd}; null at the deadline or on interrupt (OpMode stop); ABORT if a new reply cut ours short. */
+    private byte[] await(int cmd, long deadline) {
+        while (!Thread.currentThread().isInterrupted() && now() < deadline) {
+            if (pos >= chunk.length) {
+                chunk = bus.read();
+                pos = 0;
+                if (!hasHeader(chunk) && parser.idle()) pause(); // nothing yet: don't flood the bus
+            }
+            while (pos < chunk.length) {
+                byte[] f = parser.feed(chunk[pos++]);
+                if (f == null) continue;
+                byte[] r = route(f, cmd);
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    /** What one complete frame means while waiting for {@code cmd}: the answer, null (drop it), or ABORT. */
+    private byte[] route(byte[] f, int cmd) {
+        int c = cmd(f);
+        if (c != RETURN_ARGS && c != RETURN_INFO) { // block or arrow: belongs to the last RETURN_INFO
+            if (skip > 0) {
+                skip--;
+                return null;
+            }
+            return c == cmd ? f : null;
+        }
+        skip = 0; // a new reply started, so whatever we were skipping is over
+        if (owed > 0) {
+            owed--;
+            if (c == RETURN_INFO) skip = Math.max(0, Math.min(MAX_RESULTS, s16(f, 2)));
+            return null;
+        }
+        if (c == cmd) return f;
+        return cmd == RETURN_BLOCK || cmd == RETURN_ARROW ? ABORT : null;
+    }
+
+    private static long now() {
+        return System.currentTimeMillis();
+    }
+
+    private static void pause() {
+        try {
+            Thread.sleep(2);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt(); // await's loop sees it and returns
+        }
+    }
+
+    private static boolean hasHeader(byte[] b) {
+        for (byte x : b) if (x == 0x55) return true;
+        return false;
+    }
+}

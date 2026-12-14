@@ -45,7 +45,6 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
         super(deviceClient, deviceClientIsOwned);
         this.deviceClient.setI2cAddress(ADDRESS);
         super.registerArmingStateCallback(false);
-        this.deviceClient.engage();
         final I2cDeviceSynchSimple client = this.deviceClient;
         link = new HuskyLens2Link(new HuskyLens2Link.Bus() {
             // our frames are 20 bytes, well under the hub's ~100-byte transaction limit

@@ -3,12 +3,12 @@ package org.firstinspires.ftc.teamcode.subsystem.husky2;
 import static org.firstinspires.ftc.teamcode.subsystem.husky2.HuskyLens2Protocol.*;
 
 /**
- * Request/reply logic for the HUSKYLENS 2 over any byte bus. Pure Java so PC tests can drive it with a fake camera;
- * HuskyLens2 plugs in the hub's I2C.
+ * Request/reply logic for the HUSKYLENS 2 over any byte bus. It's pure Java, so PC tests can drive it with a fake camera.
+ * HuskyLens2 connects it to the hub's I2C.
  *
- * Replies carry no request tag, so a late reply could be taken for the answer to a newer request. Two guards stop that:
- * replies already queued are drained before each request, and each timed-out request is counted as "owed" so its reply
- * is thrown away whenever it does arrive. This assumes the camera answers requests in order.
+ * Replies carry no request tag, so a late reply could pass for the answer to a newer request. Two guards stop that.
+ * Before each request, drain() reads and discards whatever the camera already has queued. Each request that times out
+ * counts as owed, and route() throws its reply away whenever it shows up. Both assume the camera answers in order.
  */
 public final class HuskyLens2Link {
     /** One bus transaction each: send a whole frame, or read a fixed-size chunk (idle bytes when nothing is queued). */
@@ -21,7 +21,7 @@ public final class HuskyLens2Link {
     static final int MAX_OWED = 3; // shortcut: if the camera silently drops requests, up to 3 real replies get thrown away before this recovers; knock() also resets it
     private static final byte[] ABORT = new byte[0];
 
-    public volatile long quickMs = 300; // knock: answers fast once booted, and init shouldn't stall long
+    public volatile long quickMs = 300; // knock. The camera answers fast once booted, and init shouldn't stall
     public volatile long slowMs = 5000; // commands that may load a model; DFRobot's Arduino library also waits 5 s
     public volatile long resultMs = 300; // one whole getResult call
 
@@ -76,7 +76,7 @@ public final class HuskyLens2Link {
             byte[] f = await(i < blocks ? RETURN_BLOCK : RETURN_ARROW, deadline);
             if (f == ABORT) return null;
             if (f == null) {
-                skip = total - i; // the rest of this set may still arrive: throw it away
+                skip = total - i; // the rest of this set may still arrive, so throw it away
                 return null;
             }
             if (i < blocks) result.blocks.add(new Block(f));
@@ -89,7 +89,7 @@ public final class HuskyLens2Link {
         drain(deadline);
         bus.write(request);
         byte[] f = await(reply, deadline);
-        if (f == null && owed < MAX_OWED) owed++; // timed out: its reply may still come
+        if (f == null && owed < MAX_OWED) owed++; // timed out, but its reply may still arrive
         return f == ABORT ? null : f;
     }
 
@@ -112,7 +112,10 @@ public final class HuskyLens2Link {
         pos = 0;
     }
 
-    /** Next frame that answers {@code cmd}; null at the deadline or on interrupt (OpMode stop); ABORT if a new reply cut ours short. */
+    /**
+     * Next frame that answers {@code cmd}. Returns null at the deadline or on interrupt, which is how an OpMode stop arrives.
+     * Returns ABORT if a new reply cut ours short.
+     */
     private byte[] await(int cmd, long deadline) {
         while (!Thread.currentThread().isInterrupted() && now() < deadline) {
             if (pos >= chunk.length) {
@@ -130,7 +133,7 @@ public final class HuskyLens2Link {
         return null;
     }
 
-    /** What one complete frame means while waiting for {@code cmd}: the answer, null (drop it), or ABORT. */
+    /** Sorts one complete frame while waiting for {@code cmd}. Returns the frame if it answers, null to drop it, or ABORT. */
     private byte[] route(byte[] f, int cmd) {
         int c = cmd(f);
         if (c != RETURN_ARGS && c != RETURN_INFO) { // block or arrow: belongs to the last RETURN_INFO

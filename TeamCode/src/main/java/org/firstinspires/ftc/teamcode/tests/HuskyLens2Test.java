@@ -78,7 +78,7 @@ public class HuskyLens2Test extends OpMode {
         telemetry.addData("connected", connected);
         if (!connected) {
             telemetry.addData("knock attempts (~1 s each)", knocks);
-            telemetry.addLine("No answer: check Protocol Type = I2C on the camera, wiring, and that it has finished booting");
+            telemetry.addLine("No answer. Check the camera's Protocol Type is I2C, the wiring, and that it has finished booting");
         }
         return connected;
     }

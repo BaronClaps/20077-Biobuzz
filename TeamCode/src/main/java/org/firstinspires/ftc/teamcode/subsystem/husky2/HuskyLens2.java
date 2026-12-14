@@ -9,11 +9,11 @@ import com.qualcomm.robotcore.hardware.configuration.annotations.I2cDeviceType;
 import org.firstinspires.ftc.teamcode.subsystem.husky2.HuskyLens2Protocol.Result;
 
 /**
- * I2C driver for the DFRobot HUSKYLENS 2 (not the original HuskyLens, which the SDK already supports at 0x32).
- * Camera side: System Settings > Protocol Type > I2C, address 0x50. The camera takes a while to boot, so
- * knock() can fail for the first minute or two after power-up; call it again until it returns true.
- * Transport copies DFRobot's Python smbus2 driver: write the frame after register byte 0, read 32 bytes from register 0.
- * Request/reply logic lives in HuskyLens2Link.
+ * I2C driver for the DFRobot HUSKYLENS 2. The SDK's own HuskyLens driver is for the original camera at 0x32.
+ * On the camera, set System Settings > Protocol Type to I2C. It answers at 0x50.
+ * The camera takes a minute or two to boot, so knock() can fail until then. Keep calling it until it returns true.
+ * The transport matches DFRobot's Python smbus2 driver. It writes the frame after register byte 0 and reads 32 bytes
+ * from register 0. HuskyLens2Link holds the request/reply logic.
  */
 @I2cDeviceType
 @DeviceProperties(
@@ -38,7 +38,7 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
         Algorithm(int id) { this.id = id; }
     }
 
-    /** Timeouts live here: link.resultMs (default 300) bounds one getResult call. */
+    /** Request/reply logic and its timeouts. link.resultMs caps one getResult call, 300 ms by default. */
     public final HuskyLens2Link link;
 
     public HuskyLens2(I2cDeviceSynchSimple deviceClient, boolean deviceClientIsOwned) {

@@ -22,7 +22,7 @@ import java.util.function.ToLongFunction;
 
 /**
  * Request/reply ordering against a fake camera whose replies become readable some ms after each write.
- * Timeouts are scaled down (quick 30, slow 100, result 40 ms) so the suite runs in about a second.
+ * setUp cuts the timeouts to quick 30, slow 100 and result 40 ms, so the suite runs in about a second.
  * Run: gradlew :TeamCode:testDebugUnitTest
  */
 public class HuskyLens2LinkTest {

@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * HUSKYLENS 2 wire protocol, no SDK classes so it runs in PC unit tests.
+ * HUSKYLENS 2 wire protocol. It uses no SDK classes, so PC unit tests can run it.
  * Frame: 0x55 0xAA cmd algo len data[len] checksum, checksum = low byte of the sum of every byte before it.
  * Numbers are little-endian. Spec: DFRobot_HuskylensV2/HuskyLens2_Protocol.md (library 1.4.3).
  */
@@ -62,8 +62,8 @@ public final class HuskyLens2Protocol {
     public static int arg0(byte[] frame) { return u8(frame, 0) > 0 ? u8(frame, 2) | u8(frame, 3) << 8 : 0; }
 
     /**
-     * Turns a byte stream into checked frames. Bytes outside a frame (idle reads, the register byte) are skipped.
-     * Every reply the camera sends carries the 14 fixed bytes, so shorter frames are dropped rather than parsed past their end.
+     * Turns a byte stream into checked frames. It skips bytes outside a frame, such as idle reads and the register byte.
+     * Every camera reply carries the 14 fixed bytes, so the parser drops shorter frames instead of reading past their end.
      */
     public static final class Parser {
         private final byte[] buf = new byte[HEADER + 255 + 1];

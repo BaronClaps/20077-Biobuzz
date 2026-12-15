@@ -6,9 +6,12 @@ import static org.firstinspires.ftc.teamcode.subsystem.husky2.HuskyLens2Protocol
  * Request/reply logic for the HUSKYLENS 2 over any byte bus. It's pure Java, so PC tests can drive it with a fake camera.
  * HuskyLens2 connects it to the hub's I2C.
  *
- * Replies carry no request tag, so a late reply could pass for the answer to a newer request. Two guards stop that.
- * Before each request, drain() reads and discards whatever the camera already has queued. Each request that times out
- * counts as owed, and route() throws its reply away whenever it shows up. Both assume the camera answers in order.
+ * Replies carry no request tag, so a late reply could pass for the answer to a newer request. Three guards stop that.
+ * Before each request, drain() reads and discards whatever the camera already has queued. A request that times out
+ * leaves its reply owed, and route() throws that reply away when it shows up. While a reply is owed, no new request
+ * goes out, so at most one is ever in flight. An owed reply that hasn't come within lostMs counts as lost, so one
+ * dropped transaction costs about lostMs of null results instead of the camera for the rest of the match.
+ * All of this assumes the camera answers in order.
  */
 public final class HuskyLens2Link {
     /** One bus transaction each: send a whole frame, or read a fixed-size chunk (idle bytes when nothing is queued). */
@@ -18,27 +21,28 @@ public final class HuskyLens2Link {
     }
 
     static final int MAX_RESULTS = 64; // sanity cap on the counts in RETURN_INFO
-    static final int MAX_OWED = 3; // shortcut: if the camera silently drops requests, up to 3 real replies get thrown away before this recovers; knock() also resets it
     private static final byte[] ABORT = new byte[0];
 
     public volatile long quickMs = 300; // knock. The camera answers fast once booted, and init shouldn't stall
     public volatile long slowMs = 5000; // commands that may load a model; DFRobot's Arduino library also waits 5 s
     public volatile long resultMs = 300; // one whole getResult call
+    public volatile long lostMs = 1000; // how long after a timeout to give up on its reply. Needs a hardware check
 
     private final Bus bus;
     private final Parser parser = new Parser();
     private byte[] chunk = new byte[0];
     private int pos = 0;
-    private int owed = 0; // requests that timed out; their replies are discarded when they arrive
+    private boolean owed = false; // the last request timed out, so its reply is discarded if it arrives
+    private long owedUntil = 0; // after this, the owed reply counts as lost
     private int skip = 0; // block/arrow frames still to come from a RETURN_INFO being discarded
 
     public HuskyLens2Link(Bus bus) {
         this.bus = bus;
     }
 
-    /** Handshake, up to 3 tries. Any RETURN_ARGS proves the camera is up, so this also resets the owed count. */
+    /** Handshake, up to 3 tries. Any RETURN_ARGS proves the camera is up, so this also clears an owed reply. */
     public synchronized boolean knock() {
-        owed = 0; // knocks sent while the camera booted were never received, so nothing is really owed
+        owed = false; // knocks sent while the camera booted were never received, so nothing is really owed
         skip = 0;
         for (int i = 0; i < 3; i++) {
             long deadline = now() + quickMs;
@@ -87,11 +91,36 @@ public final class HuskyLens2Link {
 
     private byte[] command(byte[] request, int reply, long deadline) {
         drain(deadline);
+        if (!settle(deadline)) return null; // an older reply is still due: sending now could pair it with this request
         if (Thread.currentThread().isInterrupted()) return null; // the OpMode stopped, so don't send LEARN or FORGET
         bus.write(request);
         byte[] f = await(reply, deadline);
-        if (f == null && owed < MAX_OWED) owed++; // timed out, but its reply may still arrive
+        if (f == null) { // timed out, but its reply may still arrive
+            owed = true;
+            owedUntil = now() + lostMs;
+        }
         return f == ABORT ? null : f;
+    }
+
+    /** Waits for an owed reply to arrive or count as lost. False if the deadline or an interrupt comes first. */
+    private boolean settle(long deadline) {
+        while (owed) {
+            if (now() >= owedUntil) {
+                owed = false;
+                break;
+            }
+            if (Thread.currentThread().isInterrupted() || now() >= deadline) return false;
+            if (pos >= chunk.length) {
+                chunk = bus.read();
+                pos = 0;
+                if (!hasHeader(chunk) && parser.idle()) pause();
+            }
+            while (owed && pos < chunk.length) {
+                byte[] f = parser.feed(chunk[pos++]);
+                if (f != null) route(f, -1);
+            }
+        }
+        return true;
     }
 
     /** Routes whatever the camera already has queued, until a read comes back as pure idle bytes. */
@@ -145,8 +174,8 @@ public final class HuskyLens2Link {
             return c == cmd ? f : null;
         }
         skip = 0; // a new reply started, so whatever we were skipping is over
-        if (owed > 0) {
-            owed--;
+        if (owed) {
+            owed = false;
             if (c == RETURN_INFO) skip = Math.max(0, Math.min(MAX_RESULTS, s16(f, 2)));
             return null;
         }

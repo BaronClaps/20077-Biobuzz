@@ -47,9 +47,23 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
         super.registerArmingStateCallback(false);
         final I2cDeviceSynchSimple client = this.deviceClient;
         link = new HuskyLens2Link(new HuskyLens2Link.Bus() {
-            // our frames are 20 bytes, well under the hub's ~100-byte transaction limit
-            @Override public void write(byte[] frame) { client.write(0, frame); }
-            @Override public byte[] read() { return client.read(0, READ_SIZE); }
+            // An I2C fault turns into a timeout (null result), never an exception that kills the OpMode mid-match.
+            // Our frames are 20 bytes, well under the hub's ~100-byte transaction limit.
+            @Override public void write(byte[] frame) {
+                try {
+                    client.write(0, frame);
+                } catch (RuntimeException ignored) {
+                }
+            }
+
+            @Override public byte[] read() {
+                try {
+                    byte[] b = client.read(0, READ_SIZE);
+                    return b != null ? b : new byte[0];
+                } catch (RuntimeException e) {
+                    return new byte[0];
+                }
+            }
         });
     }
 

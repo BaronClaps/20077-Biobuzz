@@ -214,6 +214,19 @@ public class HuskyLens2LinkTest {
     }
 
     @Test
+    public void lostReplyIsWrittenOffAndResultsComeBack() {
+        link.lostMs = 100;
+        cam.reply = w -> set(1, 1);
+        cam.present = false;
+        assertNull(link.result(TAG)); // this request is lost, so its owed reply never comes
+        cam.present = true;
+        Result r = null;
+        for (int k = 0; k < 10 && r == null; k++) r = link.result(TAG);
+        assertNotNull("one lost reply locked out every later result", r);
+        assertEquals(1, r.blocks.get(0).id);
+    }
+
+    @Test
     public void absentCameraIsBounded() {
         cam.present = false;
         long t = System.currentTimeMillis();

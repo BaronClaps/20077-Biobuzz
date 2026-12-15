@@ -23,6 +23,7 @@ public class HuskyLens2Test extends OpMode {
     int knocks = 0;
     int misses = 0; // getResult nulls in a row; enough of them and we assume the camera rebooted
     Algorithm algo = Algorithm.TAG_RECOGNITION;
+    static final Algorithm[] ALL = Algorithm.values();
 
     @Override
     public void init() {
@@ -37,10 +38,9 @@ public class HuskyLens2Test extends OpMode {
 
     @Override
     public void loop() {
-        Algorithm[] all = Algorithm.values();
         int step = (gamepad1.dpadRightWasPressed() ? 1 : 0) - (gamepad1.dpadLeftWasPressed() ? 1 : 0);
         if (step != 0) {
-            algo = all[(algo.ordinal() + step + all.length) % all.length];
+            algo = ALL[(algo.ordinal() + step + ALL.length) % ALL.length];
             algoSet = false;
         }
         if (!connect()) {
@@ -69,7 +69,7 @@ public class HuskyLens2Test extends OpMode {
         telemetry.update();
     }
 
-    /** Knocks until the camera answers; each failed knock blocks about 1 s. */
+    /** One knock per call until the camera answers. A failed knock blocks about 1 s. */
     boolean connect() {
         if (!connected) {
             connected = husky.knock();

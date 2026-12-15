@@ -85,14 +85,11 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
     /** Handshake. True once the camera answers. Safe to call over and over while it boots. Each failed call takes about 0.9 s. */
     public boolean knock() { return link.knock(); }
 
-    /** Switches the camera's running algorithm. Can block up to 5 s while it loads. */
+    /** Can block up to 5 s while the camera loads the model. */
     public boolean setAlgorithm(Algorithm algo) { return link.setAlgorithm(algo.id); }
 
     /** Learns what is in the camera's frame box. Returns the new ID, or 0 if it failed. */
     public int learn(Algorithm algo) { return link.learn(algo.id); }
-
-    /** Forgets everything learned in this algorithm. */
-    public boolean forget(Algorithm algo) { return link.forget(algo.id); }
 
     /** Current detections for {@code algo}. The camera must already be running it. Null means "unknown", not "nothing seen". */
     public Result getResult(Algorithm algo) { return link.result(algo.id); }

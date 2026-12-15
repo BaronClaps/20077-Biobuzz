@@ -16,7 +16,7 @@ public final class HuskyLens2Protocol {
 
     public static final int KNOCK = 0x00, GET_RESULT = 0x01, SET_ALGORITHM = 0x0A,
             RETURN_ARGS = 0x1A, RETURN_INFO = 0x1B, RETURN_BLOCK = 0x1C, RETURN_ARROW = 0x1D,
-            LEARN = 0x22, FORGET = 0x23;
+            LEARN = 0x22;
 
     public static final int HEADER = 5; // 0x55 0xAA cmd algo len
     public static final int FIELDS = 14; // fixed numeric part at the start of data
@@ -92,10 +92,8 @@ public final class HuskyLens2Protocol {
 
     /** One GET_RESULT reply. Line tracking fills arrows; every other algorithm fills blocks. */
     public static final class Result {
-        public final int maxId;
         public final List<Block> blocks = new ArrayList<>();
         public final List<Arrow> arrows = new ArrayList<>();
-        public Result(int maxId) { this.maxId = maxId; }
     }
 
     /** One detected object from RETURN_BLOCK. Coordinates are pixels on the 640x480 screen, and (x, y) is the box centre. */

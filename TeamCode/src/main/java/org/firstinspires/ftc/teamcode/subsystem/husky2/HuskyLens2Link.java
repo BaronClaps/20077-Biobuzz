@@ -40,7 +40,7 @@ public final class HuskyLens2Link {
         this.bus = bus;
     }
 
-    /** Handshake, up to 3 tries. Any RETURN_ARGS proves the camera is up, so this also clears an owed reply. */
+    /** Handshake, up to 3 tries. */
     public synchronized boolean knock() {
         owed = false; // knocks sent while the camera booted were never received, so nothing is really owed
         skip = 0;
@@ -65,10 +65,6 @@ public final class HuskyLens2Link {
         return ok(r) ? arg0(r) : 0;
     }
 
-    public synchronized boolean forget(int algo) {
-        return ok(command(frame(FORGET, algo, new byte[0]), RETURN_ARGS, now() + slowMs));
-    }
-
     /** Null when the camera didn't answer in resultMs. That means "unknown", not "nothing seen". Never retried, so sets can't mix. */
     public synchronized Result result(int algo) {
         long deadline = now() + resultMs;
@@ -76,7 +72,7 @@ public final class HuskyLens2Link {
         if (info == null) return null;
         int total = s16(info, 2), blocks = s16(info, 6);
         if (blocks < 0 || total < blocks || total > MAX_RESULTS) return null;
-        Result result = new Result(u8(info, 0));
+        Result result = new Result();
         for (int i = 0; i < total; i++) {
             byte[] f = await(i < blocks ? RETURN_BLOCK : RETURN_ARROW, deadline);
             if (f == ABORT) return null;

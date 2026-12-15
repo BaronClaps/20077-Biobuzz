@@ -28,7 +28,7 @@ import java.util.function.ToLongFunction;
 public class HuskyLens2LinkTest {
     static final int TAG = 16;
 
-    /** Fake camera: replies to each write after {@code delay} ms, 32-byte reads, zero idle bytes. */
+    /** Fake camera. It replies to each write after {@code delay} ms, reads 32 bytes at a time, and idles with zero bytes. */
     static class Cam implements HuskyLens2Link.Bus {
         final ArrayDeque<long[]> due = new ArrayDeque<>(); // [readyAt, index into frames]
         final List<byte[]> frames = new ArrayList<>();
@@ -164,7 +164,7 @@ public class HuskyLens2LinkTest {
             Result r = link.result(TAG);
             if (r != null) assertEquals("call " + k + " returned an older scene", seq[0], r.blocks.get(0).id);
         }
-        link.resultMs = 200; // camera keeps up again: results come back, and they are current
+        link.resultMs = 200; // the camera keeps up again, so results come back and they're current
         for (int k = 0; k < 3; k++) {
             Result r = link.result(TAG);
             assertNotNull(r);
@@ -196,15 +196,15 @@ public class HuskyLens2LinkTest {
 
     @Test
     public void learnIsSentOnce() {
-        link.learn(TAG); // no reply: times out
+        link.learn(TAG); // no reply, so it times out
         assertEquals(1, cam.writes);
     }
 
     @Test
     public void knockWorksAfterUnansweredBootKnocks() {
-        cam.present = false; // booting: requests are never received
+        cam.present = false; // still booting, so requests are never received
         for (int i = 0; i < 5; i++) assertFalse(link.knock());
-        for (int i = 0; i < 3; i++) link.result(TAG); // time out too: replies owed that will never come
+        for (int i = 0; i < 3; i++) link.result(TAG); // these time out too, leaving a reply owed that never comes
         cam.present = true;
         cam.reply = w -> w[2] == KNOCK ? Collections.singletonList(args(0, 0)) : set(3, 1);
         assertTrue(link.knock());

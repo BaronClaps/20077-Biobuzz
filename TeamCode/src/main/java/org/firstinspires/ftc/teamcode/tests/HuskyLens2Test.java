@@ -11,9 +11,9 @@ import org.firstinspires.ftc.teamcode.subsystem.husky2.HuskyLens2Protocol.Result
 
 /**
  * Config: an I2C device of type "HuskyLens 2" named "husky2".
- * Init: knocks until the camera answers (it can take a minute or two after power-up). Keeps knocking after start if needed,
- * and starts over (knock, set algorithm) after 10 unanswered reads in a row, e.g. after a brownout reboots the camera.
- * Run: shows every detection. Dpad left/right changes algorithm (starts on tag recognition).
+ * Init: knocks until the camera answers, which can take a minute or two after power-up. Keeps knocking after start if
+ * needed. After 10 unanswered reads in a row it knocks and sets the algorithm again, for when a brownout reboots the camera.
+ * Run: shows every detection. Dpad left and right change the algorithm, starting on tag recognition.
  */
 @TeleOp(name = "HuskyLens 2 Test", group = "Tests")
 public class HuskyLens2Test extends OpMode {
@@ -48,13 +48,13 @@ public class HuskyLens2Test extends OpMode {
             return;
         }
         if (!algoSet) algoSet = husky.setAlgorithm(algo);
-        telemetry.addData("algorithm", algo + (algoSet ? "" : " (camera did not confirm, retrying)"));
+        telemetry.addData("algorithm", algo + (algoSet ? "" : ", not confirmed yet, retrying"));
 
         long t = System.nanoTime();
         Result r = husky.getResult(algo);
         telemetry.addData("read ms", "%.1f", (System.nanoTime() - t) / 1e6);
         if (r == null) {
-            telemetry.addLine("no reply to GET_RESULT (unknown, not zero detections)");
+            telemetry.addLine("no reply to GET_RESULT. Unknown, not zero detections");
             if (++misses >= 10) {
                 connected = algoSet = false;
                 misses = 0;
@@ -77,7 +77,7 @@ public class HuskyLens2Test extends OpMode {
         }
         telemetry.addData("connected", connected);
         if (!connected) {
-            telemetry.addData("knock attempts (~1 s each)", knocks);
+            telemetry.addData("knock attempts, about 1 s each", knocks);
             telemetry.addLine("No answer. Check the camera's Protocol Type is I2C, the wiring, and that it has finished booting");
         }
         return connected;

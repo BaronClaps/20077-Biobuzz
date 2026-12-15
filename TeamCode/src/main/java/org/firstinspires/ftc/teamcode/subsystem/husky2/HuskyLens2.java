@@ -47,7 +47,7 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
         super.registerArmingStateCallback(false);
         final I2cDeviceSynchSimple client = this.deviceClient;
         link = new HuskyLens2Link(new HuskyLens2Link.Bus() {
-            // An I2C fault turns into a timeout (null result), never an exception that kills the OpMode mid-match.
+            // An I2C fault turns into a timeout and a null result, never an exception that kills the OpMode mid-match.
             // Our frames are 20 bytes, well under the hub's ~100-byte transaction limit.
             @Override public void write(byte[] frame) {
                 try {
@@ -82,7 +82,7 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
         return "DFRobot HUSKYLENS 2";
     }
 
-    /** Handshake. True once the camera answers. Safe to call repeatedly while it boots (~0.9 s per failed call). */
+    /** Handshake. True once the camera answers. Safe to call over and over while it boots. Each failed call takes about 0.9 s. */
     public boolean knock() { return link.knock(); }
 
     /** Switches the camera's running algorithm. Can block up to 5 s while it loads. */
@@ -94,6 +94,6 @@ public class HuskyLens2 extends I2cDeviceSynchDevice<I2cDeviceSynchSimple> {
     /** Forgets everything learned in this algorithm. */
     public boolean forget(Algorithm algo) { return link.forget(algo.id); }
 
-    /** Current detections for {@code algo} (the camera must already be running it). Null means "unknown", not "nothing seen". */
+    /** Current detections for {@code algo}. The camera must already be running it. Null means "unknown", not "nothing seen". */
     public Result getResult(Algorithm algo) { return link.result(algo.id); }
 }

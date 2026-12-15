@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * HUSKYLENS 2 wire protocol. It uses no SDK classes, so PC unit tests can run it.
  * Frame: 0x55 0xAA cmd algo len data[len] checksum, checksum = low byte of the sum of every byte before it.
- * Numbers are little-endian. Spec: DFRobot_HuskylensV2/HuskyLens2_Protocol.md (library 1.4.3).
+ * Numbers are little-endian. Spec: DFRobot_HuskylensV2/HuskyLens2_Protocol.md, library 1.4.3.
  */
 public final class HuskyLens2Protocol {
     private HuskyLens2Protocol() {}
@@ -34,7 +34,7 @@ public final class HuskyLens2Protocol {
         return f;
     }
 
-    /** 14 data bytes: the first is {@code first}, the rest zero. KNOCK and SET_ALGORITHM use this shape. */
+    /** 14 data bytes, with {@code first} as byte 0 and the rest zero. KNOCK and SET_ALGORITHM use this shape. */
     public static byte[] oneByte(int first) {
         byte[] d = new byte[FIELDS];
         d[0] = (byte) first;
@@ -55,10 +55,10 @@ public final class HuskyLens2Protocol {
     /** Signed 16-bit data field at data offset i. */
     public static int s16(byte[] frame, int i) { return (short) ((frame[HEADER + i] & 0xFF) | (frame[HEADER + i + 1] << 8)); }
 
-    /** RETURN_ARGS success flag (data[1] == 0). False for null (no reply). */
+    /** RETURN_ARGS success flag, set when data[1] == 0. False for null, which means no reply. */
     public static boolean ok(byte[] frame) { return frame != null && cmd(frame) == RETURN_ARGS && u8(frame, 1) == 0; }
 
-    /** First int argument of a RETURN_ARGS frame (the learned ID for LEARN), 0 if none. */
+    /** First int argument of a RETURN_ARGS frame, or 0 if none. For LEARN it's the learned ID. */
     public static int arg0(byte[] frame) { return u8(frame, 0) > 0 ? u8(frame, 2) | u8(frame, 3) << 8 : 0; }
 
     /**
@@ -86,7 +86,7 @@ public final class HuskyLens2Protocol {
 
         public void reset() { n = 0; }
 
-        /** True between frames (not partway through one). */
+        /** True between frames, false partway through one. */
         public boolean idle() { return n == 0; }
     }
 
@@ -98,7 +98,7 @@ public final class HuskyLens2Protocol {
         public Result(int maxId) { this.maxId = maxId; }
     }
 
-    /** One detected object from RETURN_BLOCK. Coordinates are pixels on the 640x480 screen; (x, y) is the box centre. */
+    /** One detected object from RETURN_BLOCK. Coordinates are pixels on the 640x480 screen, and (x, y) is the box centre. */
     public static final class Block {
         public final int id, x, y, width, height;
         public final float confidence;

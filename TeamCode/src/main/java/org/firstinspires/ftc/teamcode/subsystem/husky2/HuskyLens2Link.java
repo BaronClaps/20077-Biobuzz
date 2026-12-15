@@ -14,7 +14,7 @@ import static org.firstinspires.ftc.teamcode.subsystem.husky2.HuskyLens2Protocol
  * All of this assumes the camera answers in order.
  */
 public final class HuskyLens2Link {
-    /** One bus transaction each: send a whole frame, or read a fixed-size chunk (idle bytes when nothing is queued). */
+    /** One bus transaction each. write sends a whole frame. read returns a fixed-size chunk, all idle bytes if nothing is queued. */
     public interface Bus {
         void write(byte[] frame);
         byte[] read();
@@ -59,7 +59,7 @@ public final class HuskyLens2Link {
         return ok(command(frame(SET_ALGORITHM, 0, oneByte(algo)), RETURN_ARGS, now() + slowMs));
     }
 
-    /** Returns the learned ID, or 0. Sent once: a retry could learn twice. */
+    /** Returns the learned ID, or 0. Sent only once, because a retry could learn twice. */
     public synchronized int learn(int algo) {
         byte[] r = command(frame(LEARN, algo, new byte[0]), RETURN_ARGS, now() + slowMs);
         return ok(r) ? arg0(r) : 0;
@@ -69,7 +69,7 @@ public final class HuskyLens2Link {
         return ok(command(frame(FORGET, algo, new byte[0]), RETURN_ARGS, now() + slowMs));
     }
 
-    /** Null when the camera didn't answer in resultMs: "unknown", not "nothing seen". Not retried, so sets never mix. */
+    /** Null when the camera didn't answer in resultMs. That means "unknown", not "nothing seen". Never retried, so sets can't mix. */
     public synchronized Result result(int algo) {
         long deadline = now() + resultMs;
         byte[] info = command(frame(GET_RESULT, algo, new byte[0]), RETURN_INFO, deadline);
@@ -92,7 +92,7 @@ public final class HuskyLens2Link {
 
     private byte[] command(byte[] request, int reply, long deadline) {
         drain(deadline);
-        if (!settle(deadline)) return null; // an older reply is still due: sending now could pair it with this request
+        if (!settle(deadline)) return null; // an older reply is still due, and sending now could pair it with this request
         if (Thread.currentThread().isInterrupted()) return null; // the OpMode stopped, so don't send LEARN or FORGET
         bus.write(request);
         byte[] f = await(reply, deadline);
@@ -168,7 +168,7 @@ public final class HuskyLens2Link {
     /** Sorts one complete frame while waiting for {@code cmd}. Returns the frame if it answers, null to drop it, or ABORT. */
     private byte[] route(byte[] f, int cmd) {
         int c = cmd(f);
-        if (c != RETURN_ARGS && c != RETURN_INFO) { // block or arrow: belongs to the last RETURN_INFO
+        if (c != RETURN_ARGS && c != RETURN_INFO) { // a block or arrow belongs to the last RETURN_INFO
             if (skip > 0) {
                 skip--;
                 return null;

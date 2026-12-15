@@ -227,6 +227,18 @@ public class HuskyLens2LinkTest {
     }
 
     @Test
+    public void nothingIsSentOnceTheDeadlineIsGone() {
+        int[] writes = {0};
+        HuskyLens2Link chatty = new HuskyLens2Link(new HuskyLens2Link.Bus() {
+            @Override public void write(byte[] f) { writes[0]++; }
+            @Override public byte[] read() { return Arrays.copyOf(block(1, 1), 32); }
+        });
+        chatty.slowMs = 50;
+        assertEquals(0, chatty.learn(TAG)); // draining old frames uses up all 50 ms
+        assertEquals("LEARN went out with no time left to hear the answer", 0, writes[0]);
+    }
+
+    @Test
     public void absentCameraIsBounded() {
         cam.present = false;
         long t = System.currentTimeMillis();

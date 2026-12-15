@@ -92,8 +92,11 @@ public final class HuskyLens2Link {
 
     private byte[] command(byte[] request, int reply, long deadline) {
         drain(deadline);
-        if (!settle(deadline)) return null; // an older reply is still due, and sending now could pair it with this request
-        if (Thread.currentThread().isInterrupted()) return null; // the OpMode stopped, so don't send LEARN or FORGET
+        if (owed) await(-1, Math.min(deadline, owedUntil)); // an older reply is still due, so wait for it first
+        if (owed && now() >= owedUntil) owed = false; // it never came, so count it as lost
+        // Never send while a reply is owed, after the OpMode stops, or with no time left to hear the answer.
+        // A LEARN sent late could work while we report a failure.
+        if (owed || Thread.currentThread().isInterrupted() || now() >= deadline) return null;
         bus.write(request);
         byte[] f = await(reply, deadline);
         if (f == null) { // timed out, but its reply may still arrive
@@ -101,27 +104,6 @@ public final class HuskyLens2Link {
             owedUntil = now() + lostMs;
         }
         return f == ABORT ? null : f;
-    }
-
-    /** Waits for an owed reply to arrive or count as lost. False if the deadline or an interrupt comes first. */
-    private boolean settle(long deadline) {
-        while (owed) {
-            if (now() >= owedUntil) {
-                owed = false;
-                break;
-            }
-            if (Thread.currentThread().isInterrupted() || now() >= deadline) return false;
-            if (pos >= chunk.length) {
-                chunk = bus.read();
-                pos = 0;
-                if (chunk.length == 0 || !hasHeader(chunk) && parser.idle()) pause();
-            }
-            while (owed && pos < chunk.length) {
-                byte[] f = parser.feed(chunk[pos++]);
-                if (f != null) route(f, -1);
-            }
-        }
-        return true;
     }
 
     /** Routes whatever the camera already has queued, until a read comes back as pure idle bytes. */
@@ -146,10 +128,10 @@ public final class HuskyLens2Link {
 
     /**
      * Next frame that answers {@code cmd}. Returns null at the deadline or on interrupt, which is how an OpMode stop arrives.
-     * Returns ABORT if a new reply cut ours short.
+     * Returns ABORT if a new reply cut ours short. With cmd -1 it waits only until the owed reply has arrived.
      */
     private byte[] await(int cmd, long deadline) {
-        while (!Thread.currentThread().isInterrupted() && now() < deadline) {
+        while (!Thread.currentThread().isInterrupted() && now() < deadline && (cmd != -1 || owed)) {
             if (pos >= chunk.length) {
                 chunk = bus.read();
                 pos = 0;
@@ -160,6 +142,7 @@ public final class HuskyLens2Link {
                 if (f == null) continue;
                 byte[] r = route(f, cmd);
                 if (r != null) return r;
+                if (cmd == -1 && !owed) return null; // leave the rest of the chunk for the next await
             }
         }
         return null;

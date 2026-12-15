@@ -27,7 +27,6 @@ public class HuskyLens2Test extends OpMode {
     @Override
     public void init() {
         husky = hardwareMap.get(HuskyLens2.class, "husky2");
-        msStuckDetectLoop = 8000; // setAlgorithm can block 5 s while the camera loads a model, and the SDK force-stops a loop() that runs past this
     }
 
     @Override

@@ -47,6 +47,7 @@ public final class HuskyLens2Link {
         for (int i = 0; i < 3; i++) {
             long deadline = now() + quickMs;
             drain(deadline);
+            if (Thread.currentThread().isInterrupted()) return false;
             bus.write(frame(KNOCK, 0, oneByte(1))); // 1 = host has large RAM
             byte[] f = await(RETURN_ARGS, deadline);
             if (f != null && f != ABORT) return ok(f);
@@ -113,7 +114,7 @@ public final class HuskyLens2Link {
             if (pos >= chunk.length) {
                 chunk = bus.read();
                 pos = 0;
-                if (!hasHeader(chunk) && parser.idle()) pause();
+                if (chunk.length == 0 || !hasHeader(chunk) && parser.idle()) pause();
             }
             while (owed && pos < chunk.length) {
                 byte[] f = parser.feed(chunk[pos++]);
@@ -127,6 +128,7 @@ public final class HuskyLens2Link {
     private void drain(long deadline) {
         while (!Thread.currentThread().isInterrupted() && now() < deadline) {
             byte[] b = bus.read();
+            if (b.length == 0) pause(); // a failed read. Pause so the bus isn't hammered until the deadline
             boolean busy = !parser.idle() || hasHeader(b);
             for (byte x : b) {
                 byte[] f = parser.feed(x);
@@ -151,7 +153,7 @@ public final class HuskyLens2Link {
             if (pos >= chunk.length) {
                 chunk = bus.read();
                 pos = 0;
-                if (!hasHeader(chunk) && parser.idle()) pause(); // nothing yet: don't flood the bus
+                if (chunk.length == 0 || !hasHeader(chunk) && parser.idle()) pause(); // nothing yet, so don't flood the bus
             }
             while (pos < chunk.length) {
                 byte[] f = parser.feed(chunk[pos++]);

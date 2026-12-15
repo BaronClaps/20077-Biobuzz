@@ -17,8 +17,9 @@ public class HuskyTest extends OpMode {
 
     @Override
     public void loop() {
-        telemetry.addData("#", husky.tagsVisible());
-        telemetry.addData("not tipped?", husky.tipped());
+        Integer tags = husky.tagsVisible();
+        telemetry.addData("tags", tags == null ? "unknown" : tags);
+        telemetry.addData("tipped", husky.tipped());
         telemetry.update();
     }
 }

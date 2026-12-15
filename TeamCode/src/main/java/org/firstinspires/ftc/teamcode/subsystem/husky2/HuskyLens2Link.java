@@ -87,6 +87,7 @@ public final class HuskyLens2Link {
 
     private byte[] command(byte[] request, int reply, long deadline) {
         drain(deadline);
+        if (Thread.currentThread().isInterrupted()) return null; // the OpMode stopped, so don't send LEARN or FORGET
         bus.write(request);
         byte[] f = await(reply, deadline);
         if (f == null && owed < MAX_OWED) owed++; // timed out, but its reply may still arrive
@@ -154,7 +155,7 @@ public final class HuskyLens2Link {
     }
 
     private static long now() {
-        return System.currentTimeMillis();
+        return System.nanoTime() / 1_000_000; // the wall clock jumps when the hub syncs its time to the Driver Station
     }
 
     private static void pause() {

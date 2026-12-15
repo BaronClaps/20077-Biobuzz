@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsystem;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.teamcode.subsystem.husky2.HuskyLens2;
@@ -12,11 +13,13 @@ import org.firstinspires.ftc.teamcode.subsystem.husky2.HuskyLens2Protocol.Result
  * or tipped() every loop. They return the latest reading at once. The thread starts on the first call and stops by
  * itself once nobody has asked for idleMs, so nothing keeps running after the OpMode ends.
  */
+@Config
 public class Husky {
     private static final int tags = HuskyLens2.Algorithm.TAG_RECOGNITION.id;
     public static long staleMs = 500; // a reading older than this counts as unknown
     public static long idleMs = 1000;
     public static long pollMs = 50; // the camera shares the hub with the drive motors, so don't hog it
+    public static long retryMs = 2000; // a failed knock reads the bus nonstop for 0.9 s, so rest well before the next
     public static int reconnectMisses = 10;
 
     private static final class Reading {
@@ -81,9 +84,9 @@ public class Husky {
                     connected = algoSet = false; // the camera may have rebooted, so knock and set the algorithm again
                     misses = 0;
                 }
-                Thread.sleep(pollMs);
+                Thread.sleep(ok || algoSet ? pollMs : retryMs);
             }
-        } catch (InterruptedException | RuntimeException e) {
+        } catch (Throwable e) {
             // an exception escaping this thread would crash the whole app. Stop quietly, and the next call starts over
         }
     }

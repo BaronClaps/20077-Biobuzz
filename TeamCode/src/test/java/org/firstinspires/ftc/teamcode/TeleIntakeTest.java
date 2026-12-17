@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode;
 
 import static org.junit.Assert.assertEquals;
 
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.pedropathing.algorithm.Foresight;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.drivetrain.Drivetrain;
@@ -10,10 +11,9 @@ import com.pedropathing.localization.Localizer;
 import com.pedropathing.localization.MotionState;
 import com.pedropathing.math.Pose;
 import com.pedropathing.utils.Timer;
-import com.qualcomm.robotcore.hardware.AnalogInput;
-import com.qualcomm.robotcore.hardware.AnalogInputController;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DigitalChannel;
+import com.qualcomm.robotcore.hardware.DistanceSensor;
+import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoControllerEx;
@@ -27,8 +27,9 @@ import org.firstinspires.ftc.teamcode.subsystem.Turret;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.junit.After;
 import org.junit.AfterClass;
-import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TestName;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -37,7 +38,6 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -49,33 +49,19 @@ import java.util.TreeMap;
 public class TeleIntakeTest {
     static final Map<String, List<String>> traces = new TreeMap<>();
 
-    static class ScriptTele extends Tele {
-        final EnumSet<Button> held = EnumSet.noneOf(Button.class);
-
-        ScriptTele() {
-            super(Alliance.BLUE);
-        }
-
-        @Override
-        protected void controls() {
-            for (Button button : Button.values())
-                bind(button, () -> held.contains(button));
-        }
-    }
-
+    @Rule
+    public TestName name = new TestName();
     final Map<String, Object> last = new HashMap<>();
     final List<String> trace = new ArrayList<>();
-    boolean beamBlocked = false, transferOver = false;
+    final Gamepad pad1 = new Gamepad(), pad2 = new Gamepad();
+    DrivePowers powers;
+    double distance = 100;
     long loops = 0;
-    double telemetryMs;
-    ScriptTele tele;
-    String name;
+    Robot robot;
+    Tele tele;
 
-    @Before
-    public void setUp() throws Exception {
+    void start(Tele tele, Alliance alliance) throws Exception {
         Timer.now = 0;
-        telemetryMs = Tele.telemetryMs;
-        Tele.telemetryMs = Double.MAX_VALUE;
 
         Map<String, Object> devices = new HashMap<>();
         HardwareMap hardwareMap = new HardwareMap(null, null) {
@@ -84,14 +70,13 @@ public class TeleIntakeTest {
                 return type.cast(devices.get(device));
             }
         };
-        for (String motor : new String[]{"intake", "transfer", "shooterBottom"})
+        for (String motor : new String[]{"intake", "transfer", "flywheel2"})
             devices.put(motor, device(DcMotorEx.class, motor));
-        for (String servo : new String[]{"gate", "flowerLeft", "flowerRight", "adjLeft", "adjRight", "hood"})
+        for (String servo : new String[]{"gate", "flower", "light"})
             devices.put(servo, device(Servo.class, servo));
-        devices.put("beam", device(DigitalChannel.class, "beam"));
-        devices.put("hive", new AnalogInput((AnalogInputController) device(AnalogInputController.class, "hive"), 0));
-        devices.put("turretLeft", new ServoImplEx((ServoControllerEx) device(ServoControllerEx.class, "turretLeft"), 0, null));
-        devices.put("turretRight", new ServoImplEx((ServoControllerEx) device(ServoControllerEx.class, "turretRight"), 0, null));
+        devices.put("sensor", device(DistanceSensor.class, "sensor"));
+        for (String servo : new String[]{"leftTurret", "rightTurret"})
+            devices.put(servo, new ServoImplEx((ServoControllerEx) device(ServoControllerEx.class, servo), 0, null));
 
         Localizer localizer = new Localizer() {
             MotionState state = MotionState.zero();
@@ -113,6 +98,7 @@ public class TeleIntakeTest {
 
         Drivetrain drivetrain = new Drivetrain() {
             public void drive(DrivePowers powers, boolean brake) {
+                TeleIntakeTest.this.powers = powers;
             }
 
             public double maxScaling(DrivePowers a, DrivePowers b) {
@@ -137,8 +123,8 @@ public class TeleIntakeTest {
         Field unsafeField = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");
         unsafeField.setAccessible(true);
         Object unsafe = unsafeField.get(null);
-        Robot robot = (Robot) unsafe.getClass().getMethod("allocateInstance", Class.class).invoke(unsafe, Robot.class);
-        set(Robot.class, robot, "alliance", Alliance.BLUE);
+        robot = (Robot) unsafe.getClass().getMethod("allocateInstance", Class.class).invoke(unsafe, Robot.class);
+        set(Robot.class, robot, "alliance", alliance);
         set(Robot.class, robot, "intake", new Intake(hardwareMap));
         set(Robot.class, robot, "shooter", new Shooter(hardwareMap));
         set(Robot.class, robot, "turret", new Turret(hardwareMap));
@@ -148,17 +134,20 @@ public class TeleIntakeTest {
         set(Robot.class, robot, "hubs", Collections.emptyList());
         set(Robot.class, robot, "loop", new Timer());
 
-        tele = new ScriptTele();
+        robot.pose(Tele.start);
+
+        this.tele = tele;
+        tele.gamepad1 = new Gamepad();
+        tele.gamepad2 = new Gamepad();
         set(Tele.class, tele, "robot", robot);
+        set(Tele.class, tele, "telemetryM", new MultipleTelemetry());
         tele.controls();
         tele.start();
     }
 
     @After
     public void tearDown() {
-        Tele.telemetryMs = telemetryMs;
-        if (name != null)
-            traces.put(name, trace);
+        traces.put(name.getMethodName(), trace);
     }
 
     @AfterClass
@@ -175,10 +164,8 @@ public class TeleIntakeTest {
     Object device(Class<?> type, String device) {
         return Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> {
             switch (method.getName()) {
-                case "isOverCurrent":
-                    return device.equals("transfer") && transferOver;
-                case "getState":
-                    return !beamBlocked;
+                case "getDistance":
+                    return distance;
                 case "hashCode":
                     return System.identityHashCode(proxy);
                 case "equals":
@@ -188,7 +175,9 @@ public class TeleIntakeTest {
                     return device;
             }
             if (method.getReturnType() == void.class && args != null && method.getName().startsWith("set"))
-                record(device + "." + method.getName(), args.length == 1 ? args[0] : java.util.Arrays.toString(args));
+                record(device + "." + method.getName(), args[args.length - 1]);
+            if (device.equals("gate"))
+                Timer.now += 1_000_000L; // a servo write takes real time
             Class<?> type1 = method.getReturnType();
             if (type1 == boolean.class) return false;
             if (type1 == double.class) return 0.0;
@@ -213,8 +202,9 @@ public class TeleIntakeTest {
     }
 
     void step() {
-        Timer.now += 10_000_000L;
-        loops++;
+        Timer.now = ++loops * 10_000_000L;
+        tele.gamepad1.copy(pad1);
+        tele.gamepad2.copy(pad2);
         tele.loop();
     }
 
@@ -223,156 +213,224 @@ public class TeleIntakeTest {
             step();
     }
 
-    void press(Tele.Button button) {
-        tele.held.add(button);
+    void press(Gamepad pad, String button) throws Exception {
+        Field f = Gamepad.class.getField(button);
+        f.setBoolean(pad, true);
         step();
-        tele.held.remove(button);
+        f.setBoolean(pad, false);
+        step();
     }
 
-    double power(String motor) {
-        return (double) last.getOrDefault(motor + ".setPower", 0.0);
+    void hold(int ms) {
+        pad1.right_trigger = 1;
+        run(ms);
+        pad1.right_trigger = 0;
     }
 
-    void assertIntake(double intake, double transfer) {
-        assertEquals("intake power", intake, power("intake"), 1e-9);
-        assertEquals("transfer power", transfer, power("transfer"), 1e-9);
+    double value(String key) {
+        return (double) last.getOrDefault(key, 0.0);
     }
 
-    void stepUntilIntaking() {
-        for (int i = 0; i < 300 && power("intake") != Intake.inIntakePower; i++)
-            step();
+    void assertIntake(double intake, double transfer, double gate) {
+        assertEquals("intake power", intake, value("intake.setPower"), 1e-9);
+        assertEquals("transfer power", transfer, value("transfer.setPower"), 1e-9);
+        assertEquals("gate", gate, value("gate.setPosition"), 1e-9);
+    }
+
+    void assertStopped(double gate) {
+        assertIntake(0, 0, gate);
+    }
+
+    void assertIn(double gate) {
+        assertIntake(Intake.inIntakePower, Intake.inTransferPower, gate);
+    }
+
+    void assertOut(double gate) {
+        assertIntake(Intake.outIntakePower, Intake.outTransferPower, gate);
+    }
+
+    void assertFeeding() {
+        assertIntake(Intake.shootIntakePower, Intake.shootTransferPower, Intake.gateOpen);
+    }
+
+    void assertAim(double degrees, double velocity) {
+        assertEquals("left turret", 0.505 + degrees / 355, value("leftTurret.setServoPosition"), 1e-4);
+        assertEquals("right turret", 0.495 - degrees / 355, value("rightTurret.setServoPosition"), 1e-4);
+        assertEquals("flywheel", velocity, robot.shooter.target(), 1e-9);
+    }
+
+    void assertDrive(double forward, double strafe, double turn) {
+        assertEquals("forward", forward, powers.forward(), 1e-6);
+        assertEquals("strafe", strafe, powers.strafe(), 1e-6);
+        assertEquals("turn", turn, powers.turn(), 1e-6);
+    }
+
+    void assertPose(double x, double y, double degrees) {
+        assertEquals("x", x, robot.pose().x(), 1e-9);
+        assertEquals("y", y, robot.pose().y(), 1e-9);
+        assertEquals("heading", Math.toRadians(degrees), robot.pose().heading(), 1e-9);
+    }
+
+    void assertLed(int r, int g, int b) {
+        Gamepad.LedEffect.Step led = tele.gamepad1.ledQueue.poll().steps.get(0);
+        assertEquals(r, led.r);
+        assertEquals(g, led.g);
+        assertEquals(b, led.b);
     }
 
     @Test
-    public void inThenPassive() {
-        name = "inThenPassive";
-        press(Tele.Button.IN);
-        assertIntake(Intake.inIntakePower, Intake.inTransferPower);
-        run(300);
-        assertIntake(Intake.inIntakePower, Intake.inTransferPower);
-        beamBlocked = true;
-        run(500);
-        assertIntake(Intake.passiveIntakePower, Intake.passiveTransferPower);
-    }
-
-    @Test
-    public void inSemiThenPassive() {
-        name = "inSemiThenPassive";
-        press(Tele.Button.IN);
-        run(100);
-        transferOver = true;
-        run(500);
-        assertIntake(Intake.inIntakePower, 0);
-        transferOver = false;
-        beamBlocked = true;
-        run(500);
-        assertIntake(Intake.passiveIntakePower, Intake.passiveTransferPower);
-    }
-
-    @Test
-    public void blipsStayIn() {
-        name = "blipsStayIn";
-        press(Tele.Button.IN);
-        run(300);
-        for (int i = 0; i < 20; i++) {
-            transferOver = true;
-            step();
-            transferOver = false;
-            beamBlocked = true;
-            step();
-            beamBlocked = false;
-            run(100);
+    public void holdThenRelease() throws Exception {
+        start(new SoloTele(Alliance.RED), Alliance.RED);
+        press(pad1, "x");
+        assertIn(Intake.gateClosed);
+        for (int i = 0; i < 300; i++) {
+            hold(10);
+            assertStopped(Intake.gateOpen);
         }
-        run(500);
-        assertIntake(Intake.inIntakePower, Intake.inTransferPower);
-    }
-
-    @Test
-    public void shootCycle() {
-        name = "shootCycle";
-        press(Tele.Button.IN);
-        beamBlocked = true;
-        run(500);
-        assertIntake(Intake.passiveIntakePower, Intake.passiveTransferPower);
-        beamBlocked = false;
-        press(Tele.Button.SHOOT);
-        assertEquals(Intake.gateOpen, (double) last.get("gate.setPosition"), 1e-9);
-        assertIntake(0, 0);
-        run(100);
-        assertIntake(0, 0);
-        run(200);
-        assertIntake(Intake.shootIntakePower, Intake.shootTransferPower);
-        run(1300);
-        assertIntake(Intake.shootIntakePower, Intake.shootTransferPower);
-        run(200);
-        assertIntake(Intake.inIntakePower, Intake.inTransferPower);
-        assertEquals(Intake.gateClosed, (double) last.get("gate.setPosition"), 1e-9);
+        step();
+        assertFeeding();
         run(1000);
-        assertIntake(Intake.inIntakePower, Intake.inTransferPower);
+        assertFeeding();
+        step();
+        assertIn(Intake.gateClosed);
+        run(2000);
+        assertIn(Intake.gateClosed);
     }
 
     @Test
-    public void toggles() {
-        name = "toggles";
-        press(Tele.Button.IN);
-        assertIntake(Intake.inIntakePower, Intake.inTransferPower);
-        press(Tele.Button.IN);
-        assertIntake(0, 0);
-        press(Tele.Button.OUT);
-        assertIntake(Intake.outIntakePower, Intake.outTransferPower);
-        press(Tele.Button.OUT);
-        assertIntake(0, 0);
-        press(Tele.Button.OUT);
-        press(Tele.Button.IN);
-        assertIntake(Intake.inIntakePower, Intake.inTransferPower);
-        transferOver = true;
+    public void shootAgainWhileFeeding() throws Exception {
+        start(new SoloTele(Alliance.RED), Alliance.RED);
+        hold(10);
         run(500);
-        assertIntake(Intake.inIntakePower, 0);
-        press(Tele.Button.IN);
-        assertIntake(0, 0);
-        transferOver = false;
-        press(Tele.Button.IN);
-        assertIntake(Intake.inIntakePower, Intake.inTransferPower);
+        assertFeeding();
+        hold(700);
+        assertStopped(Intake.gateOpen);
+        run(1010);
+        assertFeeding();
+        step();
+        assertIn(Intake.gateClosed);
     }
 
     @Test
-    public void ignoresIntakeButtonsWhileTransferring() {
-        name = "ignoresIntakeButtonsWhileTransferring";
-        press(Tele.Button.SHOOT);
-        run(500);
-        assertIntake(Intake.shootIntakePower, Intake.shootTransferPower);
-        press(Tele.Button.IN);
-        press(Tele.Button.OUT);
-        assertIntake(Intake.shootIntakePower, Intake.shootTransferPower);
-        run(1500);
-        assertIntake(Intake.inIntakePower, Intake.inTransferPower);
+    public void intakeButtons() throws Exception {
+        start(new SoloTele(Alliance.RED), Alliance.RED);
+        step();
+        assertStopped(Intake.gateClosed);
+        press(pad1, "x");
+        assertIn(Intake.gateClosed);
+        press(pad1, "x");
+        assertStopped(Intake.gateClosed);
+        press(pad1, "b");
+        assertOut(Intake.gateClosed);
+        press(pad1, "b");
+        assertOut(Intake.gateClosed);
+        press(pad1, "x");
+        assertIn(Intake.gateClosed);
+        press(pad1, "b");
+        assertOut(Intake.gateClosed);
     }
 
     @Test
-    public void semiNeedsTwoReadingsAfterShot() {
-        name = "semiNeedsTwoReadingsAfterShot";
-        press(Tele.Button.IN);
-        transferOver = true;
-        run(500);
-        assertIntake(Intake.inIntakePower, 0);
-        press(Tele.Button.SHOOT);
-        stepUntilIntaking();
-        transferOver = false;
-        run(1000);
-        assertIntake(Intake.inIntakePower, Intake.inTransferPower);
+    public void intakeButtonsWhileShooting() throws Exception {
+        start(new SoloTele(Alliance.RED), Alliance.RED);
+        pad1.x = true;
+        hold(10);
+        pad1.x = false;
+        step();
+        assertFeeding();
+        run(300);
+        press(pad1, "x");
+        assertIn(Intake.gateOpen);
+        run(300);
+        press(pad1, "b");
+        assertOut(Intake.gateOpen);
+        run(360);
+        assertOut(Intake.gateOpen);
+        step();
+        assertIn(Intake.gateClosed);
     }
 
     @Test
-    public void passiveNeedsTwoReadingsAfterShot() {
-        name = "passiveNeedsTwoReadingsAfterShot";
-        press(Tele.Button.IN);
-        beamBlocked = true;
-        run(500);
-        assertIntake(Intake.passiveIntakePower, Intake.passiveTransferPower);
-        press(Tele.Button.SHOOT);
-        stepUntilIntaking();
-        beamBlocked = false;
-        run(1000);
-        assertIntake(Intake.inIntakePower, Intake.inTransferPower);
+    public void aimsOnlyWhileShooting() throws Exception {
+        start(new SoloTele(Alliance.RED), Alliance.RED);
+        step();
+        assertAim(0, Tele.idleVelocity);
+        hold(500);
+        assertAim(-23.84, 2173);
+        robot.pose(new Pose(40, 30, 0));
+        hold(500);
+        assertAim(43.41, 2210);
+        run(1010);
+        assertAim(43.41, 2210);
+        step();
+        assertAim(0, Tele.idleVelocity);
+    }
+
+    @Test
+    public void soloFlower() throws Exception {
+        start(new SoloTele(Alliance.RED), Alliance.RED);
+        step();
+        assertEquals(Intake.flowerUp, value("flower.setPosition"), 1e-9);
+        press(pad1, "left_bumper");
+        assertEquals(Intake.flowerDown, value("flower.setPosition"), 1e-9);
+        press(pad1, "left_bumper");
+        assertEquals(Intake.flowerUp, value("flower.setPosition"), 1e-9);
+    }
+
+    @Test
+    public void dualFlower() throws Exception {
+        start(new DualTele(Alliance.RED), Alliance.RED);
+        press(pad2, "dpad_down");
+        press(pad2, "dpad_down");
+        assertEquals(Intake.flowerDown, value("flower.setPosition"), 1e-9);
+        press(pad2, "dpad_up");
+        assertEquals(Intake.flowerUp, value("flower.setPosition"), 1e-9);
+    }
+
+    @Test
+    public void driving() throws Exception {
+        start(new DualTele(Alliance.RED), Alliance.RED);
+        robot.pose(new Pose(72, 72, Math.toRadians(90)));
+        pad1.left_stick_y = -1;
+        pad1.left_stick_x = -0.5f;
+        pad1.right_stick_x = -1;
+        step();
+        assertDrive(1, 0.5, 0.5);
+        press(pad1, "left_bumper");
+        assertDrive(0.5, 0.25, 0.25);
+        press(pad1, "y");
+        assertDrive(0.25, -0.5, 0.25);
+        press(pad1, "right_bumper");
+        assertDrive(0.5, -1, 0.5);
+        press(pad1, "y");
+        assertDrive(1, 0.5, 0.5);
+    }
+
+    @Test
+    public void resetPose() throws Exception {
+        start(new SoloTele(Alliance.RED), Alliance.RED);
+        press(pad1, "right_stick_button");
+        assertPose(38.5, 72, 0);
+        pad1.right_stick_button = true;
+        step();
+        robot.pose(Tele.start);
+        step();
+        assertPose(38.5, 72, 0);
+        pad1.right_stick_button = false;
+        start(new SoloTele(Alliance.BLUE), Alliance.BLUE);
+        press(pad1, "right_stick_button");
+        assertPose(105.5, 72, 180);
+    }
+
+    @Test
+    public void led() throws Exception {
+        start(new SoloTele(Alliance.RED), Alliance.RED);
+        step();
+        assertLed(255, 0, 255);
+        hold(10);
+        assertLed(0, 0, 255);
+        distance = 4;
+        hold(10);
+        assertLed(0, 255, 0);
     }
 }

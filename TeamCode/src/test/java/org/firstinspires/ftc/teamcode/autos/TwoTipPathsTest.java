@@ -63,8 +63,8 @@ public class TwoTipPathsTest {
     }
 
     void assertMirrored(Pose red, Pose blue) {
-        assertEquals(144 - red.x(), blue.x(), 1e-9);
-        assertEquals(144 - red.y(), blue.y(), 1e-9);
+        assertEquals(141.5 - red.x(), blue.x(), 1e-9);
+        assertEquals(141.5 - red.y(), blue.y(), 1e-9);
         assertHeading(Math.toDegrees(red.heading()) + 180, blue.heading());
     }
 }

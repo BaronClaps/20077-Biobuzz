@@ -28,8 +28,8 @@ public class AimTest {
             {55, 9, 90},
             {24, 49.5, 180},
             {105, 40, 170},
-            {30, 71.5, 270}, // pivot is above 72, robot is not
-            {30, 72.5, 90}, // robot is above 72, pivot is not
+            {30, 70.25, 270}, // pivot is above 70.75, robot is not
+            {30, 71.25, 90}, // robot is above 70.75, pivot is not
             {14, 92, 183}, // faces away from the goal, servo saturates at 1
             {14, 92, 179.5}, // same at 0
     };
@@ -80,7 +80,7 @@ public class AimTest {
         double x = pose[0] - 1.26 * Math.cos(heading);
         double y = pose[1] - 1.26 * Math.sin(heading);
         double dx = 62 - x;
-        double dy = (y < 72 ? 52 : 92) - y;
+        double dy = (y < 70.75 ? 52 : 92) - y;
 
         double angle = Math.toDegrees(Math.atan2(dy, dx)) - pose[2];
         while (angle > 180) angle -= 360;
@@ -106,7 +106,7 @@ public class AimTest {
     @Test
     public void blueMirrorsRed() {
         for (double[] p : poses) {
-            aim(Alliance.BLUE, new Pose(144 - p[0], 144 - p[1], Math.toRadians(p[2] + 180)));
+            aim(Alliance.BLUE, new Pose(141.5 - p[0], 141.5 - p[1], Math.toRadians(p[2] + 180)));
             assertAim("blue mirror of " + p[0] + ", " + p[1], p);
         }
     }

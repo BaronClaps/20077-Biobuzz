@@ -256,7 +256,7 @@ public class TwoTipTest {
         initTele(Alliance.RED);
         assertPose(18, 112, 0);
         initTele(Alliance.BLUE);
-        assertPose(126, 32, 180);
+        assertPose(123.5, 29.5, 180);
     }
 
     @Test

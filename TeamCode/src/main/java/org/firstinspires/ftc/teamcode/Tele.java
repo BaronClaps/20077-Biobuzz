@@ -31,9 +31,9 @@ public abstract class Tele extends OpMode {
     private MultipleTelemetry telemetryM;
     private Robot robot;
     public static Pose startRed = new Pose(18, 112, Math.toRadians(0));
-    public static Pose startBlue = new Pose(126, 32, Math.toRadians(180));
-    public static Pose resetRed = new Pose(38.5, 72, Math.toRadians(0));
-    public static Pose resetBlue = new Pose(105.5, 72, Math.toRadians(180));
+    public static Pose startBlue = new Pose(123.5, 29.5, Math.toRadians(180));
+    public static Pose resetRed = new Pose(38.5, 70.75, Math.toRadians(0));
+    public static Pose resetBlue = new Pose(103, 70.75, Math.toRadians(180));
     private Timer transferTimer = new Timer(), telemetryTimer = new Timer();
     private boolean flower = false, opened = false, scoring = false, slow = false, robotCentric = true;
     public static double idleVelocity = 2126, slowSpeed = 0.5;

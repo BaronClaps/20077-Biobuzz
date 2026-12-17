@@ -25,7 +25,7 @@ public class TwoTipPaths {
         if (alliance == Alliance.RED) {
             poseFactory = PoseFactory.degrees();
         } else {
-            poseFactory = PoseFactory.degrees().mirrorX(72).mirrorY(72);
+            poseFactory = PoseFactory.degrees().mirrorX(70.75).mirrorY(70.75);
         }
 
         start = poseFactory.of(55, 9, 90);

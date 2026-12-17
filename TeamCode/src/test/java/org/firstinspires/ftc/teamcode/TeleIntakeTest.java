@@ -369,7 +369,7 @@ public class TeleIntakeTest {
     @Test
     public void aimsOnBlue() throws Exception {
         start(new SoloTele(Alliance.BLUE), Alliance.BLUE);
-        robot.pose(new Pose(104, 114, Math.toRadians(180)));
+        robot.pose(new Pose(101.5, 111.5, Math.toRadians(180)));
         hold(500);
         assertAim(43.41, 2210);
     }
@@ -429,16 +429,16 @@ public class TeleIntakeTest {
     public void resetPose() throws Exception {
         start(new SoloTele(Alliance.RED), Alliance.RED);
         press(pad1, "right_stick_button");
-        assertPose(38.5, 72, 0);
+        assertPose(38.5, 70.75, 0);
         pad1.right_stick_button = true;
         step();
         robot.pose(Tele.startRed);
         step();
-        assertPose(38.5, 72, 0);
+        assertPose(38.5, 70.75, 0);
         pad1.right_stick_button = false;
         start(new SoloTele(Alliance.BLUE), Alliance.BLUE);
         press(pad1, "right_stick_button");
-        assertPose(105.5, 72, 180);
+        assertPose(103, 70.75, 180);
     }
 
     @Test

@@ -109,7 +109,7 @@ public abstract class Tele extends OpMode {
         if (robotCentric)
             robot.follower.manual(forward, strafe, turn);
         else
-            robot.follower.manual(ManualDrive.fieldCentric(forward, strafe, turn, robot.pose().heading()));
+            robot.follower.manual(ManualDrive.fieldCentric(forward, strafe, turn, robot.pose().heading(), alliance == Alliance.BLUE ? Math.PI : 0));
 
         Intake.Mode intakeMode = robot.intake.mode;
 

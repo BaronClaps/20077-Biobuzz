@@ -367,6 +367,14 @@ public class TeleIntakeTest {
     }
 
     @Test
+    public void aimsOnBlue() throws Exception {
+        start(new SoloTele(Alliance.BLUE), Alliance.BLUE);
+        robot.pose(new Pose(104, 114, Math.toRadians(180)));
+        hold(500);
+        assertAim(43.41, 2210);
+    }
+
+    @Test
     public void soloFlower() throws Exception {
         start(new SoloTele(Alliance.RED), Alliance.RED);
         step();
@@ -404,6 +412,17 @@ public class TeleIntakeTest {
         assertDrive(0.5, -1, 0.5);
         press(pad1, "y");
         assertDrive(1, 0.5, 0.5);
+    }
+
+    @Test
+    public void blueFieldCentric() throws Exception {
+        start(new SoloTele(Alliance.BLUE), Alliance.BLUE);
+        press(pad1, "right_stick_button");
+        press(pad1, "y");
+        pad1.left_stick_y = -1;
+        pad1.left_stick_x = -0.5f;
+        step();
+        assertDrive(1, 0.5, 0);
     }
 
     @Test

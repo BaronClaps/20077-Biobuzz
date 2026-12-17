@@ -259,9 +259,29 @@ public class TwoTipTest {
         assertPose(123.5, 29.5, 180);
     }
 
-    @Test
-    public void stopsBeforeInit() {
-        auto = new TwoTip(Alliance.RED);
+    void assertStopsPushing(Alliance alliance, int startMs, double x, double y) {
+        init(alliance);
+        auto.init_loop();
+        for (int ms = 0; ms < startMs + 1000; ms++) {
+            if (ms > startMs + 100)
+                pose = alliance == Alliance.RED
+                        ? new Pose2D(DistanceUnit.INCH, x, y, AngleUnit.DEGREES, 270)
+                        : new Pose2D(DistanceUnit.INCH, 141.5 - x, 141.5 - y, AngleUnit.DEGREES, 90);
+            auto.loop();
+            if (ms == startMs + 200)
+                assertEquals("pushing", 1, Math.abs(written.get("rb")), 1e-6);
+            Timer.now += 1_000_000;
+        }
+        for (String motor : new String[]{"lf", "lb", "rf", "rb"})
+            assertEquals(motor, 0, written.get(motor), 0.05);
         auto.stop();
+    }
+
+    @Test
+    public void stopsPushingTheWall() {
+        for (Alliance alliance : Alliance.values()) {
+            assertStopsPushing(alliance, 4500, 6.6, 12); // corner
+            assertStopsPushing(alliance, 16000, 37.5, 133.25); // score
+        }
     }
 }

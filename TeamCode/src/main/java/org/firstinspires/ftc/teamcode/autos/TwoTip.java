@@ -7,6 +7,7 @@ import static com.pedropathing.ivy.groups.Groups.sequential;
 
 import com.pedropathing.ivy.CommandBuilder;
 import com.pedropathing.ivy.commands.Commands;
+import com.pedropathing.utils.Timer;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.Tele;
@@ -17,6 +18,7 @@ public class TwoTip extends CommandOpMode {
     final Alliance alliance;
     TwoTipPaths paths;
     Robot robot;
+    Timer stallTimer = new Timer();
 
     public TwoTip(Alliance alliance) {
         this.alliance = alliance;
@@ -57,6 +59,7 @@ public class TwoTip extends CommandOpMode {
                 ),
                 Commands.infinite(() -> {
                             robot.update();
+                            stall();
                             if (robot.pose() != null) {
                                 if (alliance == Alliance.RED)
                                     Tele.startRed = robot.pose();
@@ -79,6 +82,14 @@ public class TwoTip extends CommandOpMode {
         if (gamepad1.xWasPressed()) {
             robot.follower.localizer.reset();
         }
+    }
+
+    // Pedro 3 keeps driving at full power when the wall stops it just short of the end
+    private void stall() {
+        if (!robot.follower.following() || robot.follower.distanceToEndpoint() > 4 || robot.follower.velocity().linSpeed() > 1)
+            stallTimer.reset();
+        else if (stallTimer.milliseconds() > 250)
+            robot.follower.hold(robot.pose().withHeading(robot.follower.currentPath().endPose().heading()));
     }
 
     // on its own so the next drive can start before the gate closes

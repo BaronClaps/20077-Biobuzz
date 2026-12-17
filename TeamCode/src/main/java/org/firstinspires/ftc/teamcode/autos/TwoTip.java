@@ -57,6 +57,8 @@ public class TwoTip extends CommandOpMode {
                 ),
                 Commands.infinite(() -> {
                             robot.update();
+                            if (robot.pose() != null)
+                                Tele.start = robot.pose();
                             robot.aim();
                             robot.shooter.enable();
                             telemetry.addData("pose", robot.pose());
@@ -78,11 +80,5 @@ public class TwoTip extends CommandOpMode {
     // on its own so the next drive can start before the gate closes
     public CommandBuilder shoot() {
         return instant(() -> schedule(robot.shoot()));
-    }
-
-    public void stop() {
-        if (robot != null && robot.pose() != null)
-            Tele.start = robot.pose();
-        super.stop();
     }
 }

@@ -58,7 +58,9 @@ public class TeleIntakeTest {
     double distance = 100;
     long loops = 0;
     int resets = 0;
-    boolean driveStopped = false, stoppedForReset = false;
+    DrivePowers resetPowers;
+    double resetFlywheel;
+    Pose pending;
     Robot robot;
     Tele tele;
 
@@ -92,18 +94,21 @@ public class TeleIntakeTest {
             }
 
             public void update() {
+                if (pending != null)
+                    setPose(pending);
+                pending = null;
             }
 
             public void reset() {
                 resets++;
-                stoppedForReset = driveStopped;
+                resetPowers = powers;
+                resetFlywheel = value("flywheel2.setPower");
             }
         };
 
         Drivetrain drivetrain = new Drivetrain() {
             public void drive(DrivePowers powers, boolean brake) {
                 TeleIntakeTest.this.powers = powers;
-                driveStopped = false;
             }
 
             public double maxScaling(DrivePowers a, DrivePowers b) {
@@ -111,7 +116,6 @@ public class TeleIntakeTest {
             }
 
             public void stop() {
-                driveStopped = true;
             }
 
             public void stop(boolean brake) {
@@ -453,17 +457,50 @@ public class TeleIntakeTest {
             start(tele, Alliance.RED);
             robot.pose(new Pose(40, 30, Math.toRadians(90)));
             resets = 0;
-            pad1.left_stick_y = -1;
-            step();
+            pad1.left_stick_y = -0.2f; // clicking the stick nudges it
             pad1.left_stick_button = true;
-            run(100);
+            run(250);
+            assertEquals("waits for the robot to stop", 0, resets);
+            assertDrive(0, 0, 0);
+            run(1000);
             assertEquals(1, resets);
-            assertEquals("wheels stop first", true, stoppedForReset);
-            assertDrive(1, 0, 0);
+            assertEquals(0, resetPowers.forward(), 0);
+            assertEquals("flywheel off", 0, resetFlywheel, 0);
+            assertDrive(0.2, 0, 0);
             assertPose(40, 30, 90);
             pad1.left_stick_button = false;
+            pad1.left_stick_y = 0;
             step();
         }
+    }
+
+    @Test
+    public void recalibrateIgnoredWhileDrivingOrShooting() throws Exception {
+        start(new SoloTele(Alliance.RED), Alliance.RED);
+        pad1.left_stick_y = -1;
+        press(pad1, "left_stick_button");
+        run(500);
+        assertDrive(1, 0, 0);
+        pad1.left_stick_y = 0;
+        hold(100);
+        press(pad1, "left_stick_button");
+        run(2000);
+        press(pad1, "left_stick_button");
+        hold(1000);
+        run(2000);
+        assertEquals(0, resets);
+    }
+
+    @Test
+    public void aimsFromTheNewestPose() throws Exception {
+        start(new SoloTele(Alliance.RED), Alliance.RED);
+        hold(100);
+        pending = new Pose(40, 30, Math.toRadians(90));
+        hold(10);
+        double turret = value("leftTurret.setServoPosition");
+        hold(10);
+        assertEquals(value("leftTurret.setServoPosition"), turret, 1e-9);
+        assertPose(40, 30, 90);
     }
 
     @Test

@@ -34,10 +34,10 @@ public abstract class Tele extends OpMode {
     public static Pose startBlue = new Pose(123.5, 29.5, Math.toRadians(180));
     public static Pose resetRed = new Pose(38.5, 70.75, Math.toRadians(0));
     public static Pose resetBlue = new Pose(103, 70.75, Math.toRadians(180));
-    private Timer transferTimer = new Timer(), telemetryTimer = new Timer();
-    private boolean flower = false, opened = false, scoring = false, slow = false, robotCentric = true;
+    private Timer transferTimer = new Timer(), telemetryTimer = new Timer(), settleTimer = new Timer();
+    private boolean flower = false, opened = false, scoring = false, slow = false, robotCentric = true, recalibrating = false;
     public static double idleVelocity = 2126, slowSpeed = 0.5;
-    public static double telemetryMs = 100;
+    public static double telemetryMs = 100, settleMs = 300;
     public static boolean currents = false;
     private final Map<Button, BooleanSupplier> buttons = new EnumMap<>(Button.class);
     private final Map<Axis, DoubleSupplier> axes = new EnumMap<>(Axis.class);
@@ -109,7 +109,15 @@ public abstract class Tele extends OpMode {
 
         double slowMultiplier = slow ? slowSpeed : 1;
         double forward = axis(Axis.FORWARD) * slowMultiplier, strafe = axis(Axis.STRAFE) * slowMultiplier, turn = axis(Axis.TURN) * slowMultiplier;
-        if (robotCentric)
+
+        if (pressed(Button.RESET_LOCALIZER) && !scoring && Math.abs(forward) + Math.abs(strafe) + Math.abs(turn) < 0.3) {
+            recalibrating = true;
+            settleTimer.reset();
+        }
+
+        if (recalibrating)
+            robot.follower.manual(0, 0, 0); // the gyro has to be still to calibrate
+        else if (robotCentric)
             robot.follower.manual(forward, strafe, turn);
         else
             robot.follower.manual(ManualDrive.fieldCentric(forward, strafe, turn, robot.pose().heading(), alliance == Alliance.BLUE ? Math.PI : 0));
@@ -170,10 +178,16 @@ public abstract class Tele extends OpMode {
         if (pressed(Button.RESET_POSE))
             robot.pose(alliance == Alliance.RED ? resetRed : resetBlue);
 
-        if (pressed(Button.RESET_LOCALIZER)) {
-            robot.follower.drivetrain.stop(); // reset() blocks for half a second
+        if (scoring)
+            recalibrating = false;
+
+        if (recalibrating && settleTimer.milliseconds() > settleMs) {
+            recalibrating = false;
+            robot.shooter.power(0); // reset() blocks for half a second
             robot.follower.localizer.reset();
         }
+
+        robot.update();
 
         if (scoring) {
             robot.aim();
@@ -181,8 +195,6 @@ public abstract class Tele extends OpMode {
             robot.turret.angle(0);
             robot.shooter.target(idleVelocity);
         }
-
-        robot.update();
 
         if (robot.intake.detected())
             gamepad1.setLedColor(0, 1, 0, 100);

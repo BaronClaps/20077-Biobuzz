@@ -18,6 +18,8 @@ public class IntakeTest extends OpMode {
 
     @Override
     public void loop() {
+        intake.update();
+
         if (gamepad1.rightBumperWasPressed())
             intake.in();
         else if (gamepad1.leftBumperWasPressed())
@@ -31,9 +33,8 @@ public class IntakeTest extends OpMode {
         else if (gamepad1.leftTriggerWasPressed())
             intake.close();
 
-        telemetry.addData("detected?", intake.intakeStalling());
-//        telemetry.addData("hive distance", intake.hiveDistance());
-//        telemetry.addData("hive detected", intake.hiveDetected());
+        telemetry.addData("distance", intake.distance());
+        telemetry.addData("detected?", intake.detected());
         telemetry.update();
     }
 }

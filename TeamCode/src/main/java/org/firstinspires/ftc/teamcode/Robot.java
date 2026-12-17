@@ -95,10 +95,10 @@ public class Robot {
                 intake.open,
                 waitMs(Intake.gateMs),
                 intake.transfer,
-                waitMs(Intake.transferMs),
-                intake.in,
-                intake.close
-        );
+                waitMs(Intake.transferMs)
+        )
+                .raceWith(waitMs(Intake.gateMs + Intake.transferMs + 500))
+                .then(intake.in, intake.close);
     }
 
     public CommandBuilder intake() {

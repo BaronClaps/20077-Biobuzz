@@ -218,6 +218,43 @@ public class TwoTipTest {
         assertTimes();
     }
 
+    void assertGivesUp(int lateMs, int timeoutMs, double x, double y) {
+        init(Alliance.RED);
+        auto.init_loop();
+        for (int ms = 0; ms < timeoutMs + 100; ms++) {
+            if (ms > lateMs)
+                pose = new Pose2D(DistanceUnit.INCH, x, y, AngleUnit.DEGREES, 270);
+            auto.loop();
+            if (ms == timeoutMs - 100)
+                assertEquals("still driving", 1, Math.max(Math.abs(written.get("rb")), Math.abs(written.get("lb"))), 1e-6);
+            Timer.now += 1_000_000;
+        }
+        for (String motor : new String[]{"lf", "lb", "rf", "rb"})
+            assertEquals(motor, 0, written.get(motor), 0.05);
+        auto.stop();
+    }
+
+    @Test
+    public void lateDrivesGiveUp() {
+        assertGivesUp(7600, 11000, 20, 35); // shoots from where it is
+        assertGivesUp(16100, 18500, 25, 90);
+        assertGivesUp(26600, 29500, 30, 126); // park
+    }
+
+    @Test
+    public void lateShotStillCloses() {
+        init(Alliance.RED);
+        auto.stop();
+        auto.schedule(auto.robot.shoot());
+        auto.loop();
+        assertEquals(Intake.gateOpen, written.get("gate"), 0);
+        Timer.now += 2_000_000_000L; // one loop that hangs for 2 s
+        for (int i = 0; i < 5; i++)
+            auto.loop();
+        assertEquals(Intake.gateClosed, written.get("gate"), 0);
+        assertEquals(Intake.Mode.IN, auto.robot.intake.mode);
+    }
+
     void initTele(Alliance alliance) {
         Tele tele = new SoloTele(alliance);
         tele.gamepad1 = new Gamepad();

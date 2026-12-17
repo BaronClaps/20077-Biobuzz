@@ -55,7 +55,8 @@ public class TwoTip extends CommandOpMode {
                         deadline(waitMs(3000), paths.flower2Score()),
                         shoot(),
                         waitMs(1000),
-                        paths.park()
+                        deadline(waitMs(3000), paths.park()),
+                        instant(this::holdHere)
                 ),
                 Commands.infinite(() -> {
                             robot.update();
@@ -94,6 +95,14 @@ public class TwoTip extends CommandOpMode {
 
     // on its own so the next drive can start before the gate closes
     public CommandBuilder shoot() {
-        return instant(() -> schedule(robot.shoot()));
+        return instant(() -> {
+            holdHere();
+            schedule(robot.shoot());
+        });
+    }
+
+    // a timeout only ends the command, the follower keeps driving
+    private void holdHere() {
+        robot.follower.hold(robot.pose());
     }
 }

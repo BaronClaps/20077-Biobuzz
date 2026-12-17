@@ -442,6 +442,16 @@ public class TeleIntakeTest {
     }
 
     @Test
+    public void initResetKeepsStartPose() throws Exception {
+        start(new SoloTele(Alliance.RED), Alliance.RED);
+        robot.pose(new Pose(18, 112, Math.toRadians(5)));
+        pad1.x = true;
+        tele.gamepad1.copy(pad1);
+        tele.init_loop();
+        assertPose(18, 112, 0);
+    }
+
+    @Test
     public void led() throws Exception {
         start(new SoloTele(Alliance.RED), Alliance.RED);
         step();

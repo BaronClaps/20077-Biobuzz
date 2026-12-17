@@ -81,7 +81,8 @@ public class TwoTip extends CommandOpMode {
     }
 
     public void stop() {
-        Tele.start = robot.pose();
+        if (robot != null && robot.pose() != null)
+            Tele.start = robot.pose();
         super.stop();
     }
 }

@@ -203,4 +203,23 @@ public class TwoTipTest {
         run();
         assertTimes();
     }
+
+    @Test
+    public void savesPoseForTele() {
+        init(Alliance.RED);
+        auto.loop();
+        pose = new Pose2D(DistanceUnit.INCH, 20, 110, AngleUnit.DEGREES, 30);
+        auto.loop();
+        auto.stop();
+        assertEquals(20, Tele.start.x(), 1e-9);
+        assertEquals(110, Tele.start.y(), 1e-9);
+        assertEquals(30, Math.toDegrees(Tele.start.heading()), 1e-9);
+    }
+
+    @Test
+    public void keepsPoseWhenStoppedBeforeInit() {
+        auto = new TwoTip(Alliance.RED);
+        auto.stop();
+        assertEquals(teleStart, Tele.start);
+    }
 }

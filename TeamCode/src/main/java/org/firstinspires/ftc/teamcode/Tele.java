@@ -76,8 +76,10 @@ public abstract class Tele extends OpMode {
 
     @Override
     public void init_loop() {
-        if (gamepad1.xWasPressed())
+        if (gamepad1.xWasPressed()) {
             robot.follower.localizer.reset();
+            robot.pose(start);
+        }
     }
 
     public void start() {

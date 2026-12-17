@@ -21,7 +21,6 @@ import java.util.Locale;
 import java.util.Map;
 
 import static com.pedropathing.ivy.commands.Commands.waitMs;
-import static com.pedropathing.ivy.commands.Commands.waitUntil;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
 public class Robot {
@@ -30,7 +29,7 @@ public class Robot {
     public final Shooter shooter;
     public final Turret turret;
     public final Follower follower;
-//    public final Light light;
+    public final Light light;
     private final Map<String, DcMotorEx> driveMotors = new LinkedHashMap<>();
     private final List<LynxModule> hubs;
     private final Timer loop = new Timer();
@@ -43,7 +42,7 @@ public class Robot {
         shooter = new Shooter(hardwareMap);
         turret = new Turret(hardwareMap);
         follower = Constants.create(hardwareMap);
-        // light = new Light(hardwareMap);
+        light = new Light(hardwareMap);
 
         MecanumConfig drive = Constants.drivetrainConfig;
         for (String name : new String[]{drive.frontLeftName.get(), drive.frontRightName.get(), drive.backLeftName.get(), drive.backRightName.get()}) {
@@ -74,16 +73,29 @@ public class Robot {
         }
 
         follower.update();
+        intake.update();
         shooter.update();
+
+        if (intake.detected())
+            light.ready();
+        else
+            light.stop();
+    }
+
+    public void aim() {
+        Pose pivot = turret.pivot(pose());
+        Pose target = AimTargets.target(alliance, pivot);
+        turret.face(target, pose());
+        shooter.regress(target.distance(pivot));
     }
 
     public CommandBuilder shoot() {
         return sequential(
-                waitUntil(shooter::atTarget)
-                        .raceWith(waitMs(500)),
+                intake.stop,
                 intake.open,
+                waitMs(Intake.gateMs),
                 intake.transfer,
-                waitMs(1500),
+                waitMs(Intake.transferMs),
                 intake.in,
                 intake.close
         );

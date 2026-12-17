@@ -50,7 +50,9 @@ public class TwoTip extends CommandOpMode {
                         waitMs(1000),
                         deadline(waitMs(1000), paths.flower2Setup()),
                         deadline(waitMs(2000), paths.flower2(), robot.intake.lowerFlower),
-                        deadline(waitMs(1000), paths.flower2Score()),
+                        deadline(waitMs(3000), paths.flower2Score()),
+                        shoot(),
+                        waitMs(1000),
                         paths.park()
                 ),
                 Commands.infinite(() -> {

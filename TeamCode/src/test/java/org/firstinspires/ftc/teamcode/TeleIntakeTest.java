@@ -57,6 +57,8 @@ public class TeleIntakeTest {
     DrivePowers powers;
     double distance = 100;
     long loops = 0;
+    int resets = 0;
+    boolean driveStopped = false, stoppedForReset = false;
     Robot robot;
     Tele tele;
 
@@ -93,12 +95,15 @@ public class TeleIntakeTest {
             }
 
             public void reset() {
+                resets++;
+                stoppedForReset = driveStopped;
             }
         };
 
         Drivetrain drivetrain = new Drivetrain() {
             public void drive(DrivePowers powers, boolean brake) {
                 TeleIntakeTest.this.powers = powers;
+                driveStopped = false;
             }
 
             public double maxScaling(DrivePowers a, DrivePowers b) {
@@ -106,6 +111,7 @@ public class TeleIntakeTest {
             }
 
             public void stop() {
+                driveStopped = true;
             }
 
             public void stop(boolean brake) {
@@ -439,6 +445,25 @@ public class TeleIntakeTest {
         start(new SoloTele(Alliance.BLUE), Alliance.BLUE);
         press(pad1, "right_stick_button");
         assertPose(103, 70.75, 180);
+    }
+
+    @Test
+    public void recalibratesOncePerPress() throws Exception {
+        for (Tele tele : new Tele[]{new SoloTele(Alliance.RED), new DualTele(Alliance.RED)}) {
+            start(tele, Alliance.RED);
+            robot.pose(new Pose(40, 30, Math.toRadians(90)));
+            resets = 0;
+            pad1.left_stick_y = -1;
+            step();
+            pad1.left_stick_button = true;
+            run(100);
+            assertEquals(1, resets);
+            assertEquals("wheels stop first", true, stoppedForReset);
+            assertDrive(1, 0, 0);
+            assertPose(40, 30, 90);
+            pad1.left_stick_button = false;
+            step();
+        }
     }
 
     @Test

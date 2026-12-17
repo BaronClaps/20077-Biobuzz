@@ -20,7 +20,7 @@ import java.util.function.DoubleSupplier;
 public abstract class Tele extends OpMode {
 
     public enum Button {
-        SHOOT, IN, OUT, FLOWER, FLOWER_UP, FLOWER_DOWN, SLOW, FAST, CENTRIC, RESET_POSE
+        SHOOT, IN, OUT, FLOWER, FLOWER_UP, FLOWER_DOWN, SLOW, FAST, CENTRIC, RESET_POSE, RESET_LOCALIZER
     }
 
     public enum Axis {
@@ -169,6 +169,11 @@ public abstract class Tele extends OpMode {
 
         if (pressed(Button.RESET_POSE))
             robot.pose(alliance == Alliance.RED ? resetRed : resetBlue);
+
+        if (pressed(Button.RESET_LOCALIZER)) {
+            robot.follower.drivetrain.stop(); // reset() blocks for half a second
+            robot.follower.localizer.reset();
+        }
 
         if (scoring) {
             robot.aim();

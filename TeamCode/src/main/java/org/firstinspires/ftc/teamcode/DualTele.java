@@ -20,6 +20,7 @@ public class DualTele extends Tele {
         bind(Button.FAST, gamepad1::rightBumperWasPressed);
         bind(Button.CENTRIC, gamepad1::yWasPressed);
         bind(Button.RESET_POSE, () -> gamepad1.right_stick_button);
+        bind(Button.RESET_LOCALIZER, gamepad1::leftStickButtonWasPressed);
 
         bind(Button.FLOWER_UP, gamepad2::dpadUpWasPressed);
         bind(Button.FLOWER_DOWN, gamepad2::dpadDownWasPressed);

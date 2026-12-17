@@ -75,7 +75,7 @@ public class Pickup {
     public static double scanMatchRadius = 2; // in: same ball across frames if within this
     public static double scanTimeoutMs = 2500; // plan with the frames seen so far after this; keep about 2x the Vision Test frame time
     public static double finishWaitMs = 1000; // max wait for the follower to stop after a pass
-    public static double fullBeamMs = 250; // intake beam blocked this long = intake full: stop driving (a passing ball blocks it ~0.1 s)
+    public static double fullBeamMs = 250; // intake sensor blocked this long = intake full: stop driving (a passing ball blocks it ~0.1 s)
     public static double passTimeoutMs = 15000;
     public static int maxPasses = 5;
     public static double missRadius = 3; // a ball this close to an earlier target counts as missed

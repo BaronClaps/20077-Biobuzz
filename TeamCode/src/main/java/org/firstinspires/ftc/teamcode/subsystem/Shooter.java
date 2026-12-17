@@ -18,8 +18,7 @@ public class Shooter {
     private final CachedMotor flywheel;
     private double target = 0, current = 0, power;
     public static double kS = 0.05, kV = 0.00034, kP = 0.0025, useRaw = 300, targetThreshold = 40;
-    public static double writeThreshold = 0.01, settleMs = 20;
-    private long inBandSince = -1;
+    public static double writeThreshold = 0.01;
     public boolean activated = false;
 
     public Shooter(HardwareMap hardwareMap) {
@@ -32,13 +31,6 @@ public class Shooter {
             return;
 
         current = flywheel.raw().getVelocity();
-
-        if (Math.abs(current - target) <= targetThreshold) {
-            if (inBandSince < 0)
-                inBandSince = System.nanoTime();
-        } else {
-            inBandSince = -1;
-        }
 
         if (target > 0) {
             if (Math.abs(target - velocity()) > useRaw)
@@ -72,17 +64,12 @@ public class Shooter {
         return current;
     }
 
-    public boolean atTarget() {
-        return inBandSince >= 0 && System.nanoTime() - inBandSince >= (long) (settleMs * 1e6);
-    }
-
     public void enable() {
         activated = true;
     }
 
     public void disable() {
         activated = false;
-        inBandSince = -1;
         power(0);
     }
 

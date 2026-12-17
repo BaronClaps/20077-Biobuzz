@@ -93,16 +93,16 @@ public class TwoTipPaths {
                         .with(Constants.foresightConfig.brakeAtEnd.at(false)));
     }
 
-    public CommandBuilder scan() {
-        return follow(follower,
-                line(flower2, scan)
-                        .linear(flower2, scan));
-    }
+//    public CommandBuilder scan() {
+//        return follow(follower,
+//                line(flower2, scan)
+//                        .linear(flower2, scan));
+//    }
 
     public CommandBuilder score() {
         return follow(follower,
-                line(scan, score)
-                        .linear(scan, score));
+                line(flower2, score)
+                        .linear(flower2, score));
     }
 
     public CommandBuilder scanPark() {
@@ -113,13 +113,13 @@ public class TwoTipPaths {
 
     public CommandBuilder park1() {
         return follow(follower,
-                Paths.curve(score, parkControl1, park)
-                        .constant(park));
+                Paths.curve(spike, parkControl1, park)
+                        .linear(spike, park));
     }
 
     public CommandBuilder park2() {
         return follow(follower,
                 Paths.curve(score, parkControl2, park)
-                        .constant(park));
+                        .linear(score, park));
     }
 }

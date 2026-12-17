@@ -34,7 +34,7 @@ public abstract class Tele extends OpMode {
     public static Pose resetBlue = new Pose(141.5 - 7, 141.5 - 44 + 6.25, Math.toRadians(180));
     private Timer transferTimer = new Timer(), stallTimer = new Timer(), telemetryTimer = new Timer(), previousIntake = new Timer(), trollTimer = new Timer();
     private boolean previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = false, scoring = false, manual = false, brief = false;
-    public static double targetVelocity = 2200.0, scoringAimOffset = 0.0, audienceAimOffset = 0.0, scoringSpeedOffset = 0.0, audienceSpeedOffset = 0.0;
+    public static double targetVelocity = 2120.0, scoringAimOffset = 0.0, audienceAimOffset = 0.0, scoringSpeedOffset = -40.0, audienceSpeedOffset = -40.0;
     public static double telemetryMs = 100;
     public static boolean currents = false;
     private Intake.Mode previousIntakeState;
@@ -241,8 +241,8 @@ public abstract class Tele extends OpMode {
             robot.pose(alliance == Alliance.RED ? resetRed : resetBlue);
             scoringAimOffset = 0;
             audienceAimOffset = 0;
-            scoringSpeedOffset = 0;
-            audienceSpeedOffset = 0;
+//            scoringSpeedOffset = 0;
+//            audienceSpeedOffset = 0;
         }
 
         if (pressed(Button.AIM_LEFT)) {

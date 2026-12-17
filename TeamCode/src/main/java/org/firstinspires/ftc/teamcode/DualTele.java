@@ -11,7 +11,7 @@ public class DualTele extends Tele {
     protected void controls() {
         bind(Axis.FORWARD, () -> -gamepad1.left_stick_y);
         bind(Axis.STRAFE, () -> -gamepad1.left_stick_x);
-        bind(Axis.TURN, () -> -gamepad1.right_stick_x);
+        bind(Axis.TURN, () -> -gamepad1.right_stick_x * 0.75);
 
         bind(Button.FLOWER, gamepad1::rightBumperWasPressed);
         bind(Button.ADJUSTABLE, gamepad1::leftBumperWasPressed);

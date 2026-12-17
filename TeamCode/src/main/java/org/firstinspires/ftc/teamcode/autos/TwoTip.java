@@ -21,6 +21,7 @@ public class TwoTip extends CommandOpMode {
     Robot robot;
     //    Husky husky;
     boolean check = false;
+    double angle = -117;
 
     public TwoTip(Alliance alliance) {
         this.alliance = alliance;
@@ -33,7 +34,7 @@ public class TwoTip extends CommandOpMode {
 
         robot.pose(paths.start());
         robot.shooter.disable();
-        robot.turret.angle(Math.toRadians(-117));
+        robot.turret.angle(Math.toRadians(angle));
         robot.intake.close();
         robot.intake.stop();
         robot.intake.lowerAdjustable();
@@ -42,7 +43,8 @@ public class TwoTip extends CommandOpMode {
 
         schedule(
                 sequential(
-                        setup(2180, 0.45, -117),
+                        waitMs(1),
+                        setup(2180, 0.45, angle),
                         instant(() -> robot.pose(paths.start())),
                         waitUntil(() -> robot.shooter.atTarget())
                                 .raceWith(waitMs(2500)),
@@ -99,7 +101,7 @@ public class TwoTip extends CommandOpMode {
                                 .raceWith(waitMs(5000)),
                         waitMs(2000),
                         setup(2180, 0.455, 35),
-                        paths.scan()
+                        paths.score()
                                 .with(
                                         waitUntil(() -> robot.follower.completion() > 0.3)
                                                 .then(
@@ -127,7 +129,6 @@ public class TwoTip extends CommandOpMode {
 ////                                ),
                         noCheck(),
                         sequential(
-                                paths.score(),
                                 waitMs(500),
                                 robot.shoot(),
                                 paths.park2()
@@ -162,6 +163,14 @@ public class TwoTip extends CommandOpMode {
         if (gamepad1.xWasPressed()) {
             robot.follower.localizer.reset();
         }
+
+        if (gamepad1.dpadLeftWasPressed())
+            angle += 2;
+
+        if (gamepad1.dpadRightWasPressed())
+            angle -= 2;
+
+        robot.turret.angle(Math.toRadians(angle));
     }
 
     public CommandBuilder setup(double velocity, double hood, double degrees) {

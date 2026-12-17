@@ -4,6 +4,7 @@ import com.acmerobotics.dashboard.config.Config;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PwmControl;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 
 import static com.pedropathing.utils.Angle.normalizeSigned;
@@ -11,29 +12,30 @@ import static com.pedropathing.utils.Angle.normalizeSigned;
 @Config
 public class Turret {
     private final ServoImplEx left, right;
-    private double pwm = 1000;
-    private static final double ppr = (-1500+1000) / (Math.PI/2 );
-    public static final double center = 1000;
+    private double pwm = 1510;
+    private static final double ppr = 2000 / Math.toRadians(355);
+    public static final double center = 1510;
 
     // forward is +, left is +
-    public static double pivotForward = -0.59, pivotLeft = 0;
+    public static double pivotForward = -1.26, pivotLeft = 0;
 
     public Turret(HardwareMap hardwareMap) {
-        left = hardwareMap.get(ServoImplEx.class, "turretLeft");
-        right = hardwareMap.get(ServoImplEx.class, "turretRight");
+        left = hardwareMap.get(ServoImplEx.class, "leftTurret");
+        right = hardwareMap.get(ServoImplEx.class, "rightTurret");
 
-        left.setPwmRange(new PwmControl.PwmRange(500,2500));
-        right.setPwmRange(new PwmControl.PwmRange(500,2500));
+        left.setPwmRange(new PwmControl.PwmRange(500, 2500));
+        right.setPwmRange(new PwmControl.PwmRange(500, 2500));
 
-        left.setPwmEnable();
-        right.setPwmEnable();
+        left.setDirection(Servo.Direction.FORWARD);
+        right.setDirection(Servo.Direction.REVERSE);
     }
 
     public void pwm(double pwm) {
-        pwm = Math.max(511, Math.min(2489, pwm)); // stay off the servo's encoder seam at 500/2500
+        pwm = Math.max(500, Math.min(2500, pwm));
         this.pwm = pwm;
-        left.setPulseWidth(pwm);
-        right.setPulseWidth(pwm);
+        double position = (pwm - 500) / 2000; // setPulseWidth ignores the right servo's REVERSE
+        left.setPosition(position);
+        right.setPosition(position);
     }
 
     public double pwm() {
@@ -49,7 +51,6 @@ public class Turret {
     }
 
     public void angle(double radians) {
-        radians = Math.max(Math.toRadians(-268), Math.min(Math.toRadians(88), radians));
         pwm(center + ppr * radians);
     }
 
@@ -57,15 +58,16 @@ public class Turret {
         angle(returnFace(targetPose, robotPose));
     }
 
-    public double returnFace(Pose targetPose, Pose robotPose) {
+    public Pose pivot(Pose robotPose) {
         double heading = robotPose.heading();
         double pivotX = robotPose.x() + pivotForward * Math.cos(heading) - pivotLeft * Math.sin(heading);
         double pivotY = robotPose.y() + pivotForward * Math.sin(heading) + pivotLeft * Math.cos(heading);
-        double angleToTargetFromCenter = Math.atan2(targetPose.y() - pivotY, targetPose.x() - pivotX);
-        double desired = normalizeSigned(angleToTargetFromCenter - robotPose.heading());
+        return new Pose(pivotX, pivotY, heading);
+    }
 
-        if (desired > Math.PI / 2) desired -= 2 * Math.PI;
-
-        return desired;
+    public double returnFace(Pose targetPose, Pose robotPose) {
+        Pose pivot = pivot(robotPose);
+        double angleToTargetFromCenter = Math.atan2(targetPose.y() - pivot.y(), targetPose.x() - pivot.x());
+        return normalizeSigned(angleToTargetFromCenter - robotPose.heading());
     }
 }

@@ -6,7 +6,6 @@ import com.pedropathing.revhub.drivetrains.CachedMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
@@ -16,27 +15,23 @@ import static com.pedropathing.ivy.commands.Commands.instant;
 
 @Config
 public class Shooter {
-    private final CachedMotor bottom;
-    private final Servo hood;
-    private double target = 0, current = 0, hoodPosition, power;
-    public static double kS = 0.0612, kV = 0.00035246, kP = 0.00612, useRaw = 120, targetThreshold = 40;
-    public static double hoodMin = 0.2, hoodMax = 0.5;
+    private final CachedMotor flywheel;
+    private double target = 0, current = 0, power;
+    public static double kS = 0.05, kV = 0.00034, kP = 0.0025, useRaw = 300, targetThreshold = 40;
     public static double writeThreshold = 0.01, settleMs = 20;
     private long inBandSince = -1;
     public boolean activated = false;
 
     public Shooter(HardwareMap hardwareMap) {
-// top = new CachedMotor(hardwareMap.get(DcMotorEx.class, "shooterTop"), 0.01);
-        bottom = new CachedMotor(hardwareMap.get(DcMotorEx.class, "shooterBottom"), writeThreshold);
-        bottom.setDirection(DcMotorSimple.Direction.REVERSE);
-        hood = hardwareMap.get(Servo.class, "hood");
+        flywheel = new CachedMotor(hardwareMap.get(DcMotorEx.class, "flywheel2"), writeThreshold);
+        flywheel.setDirection(DcMotorSimple.Direction.REVERSE);
     }
 
     public void update() {
         if (!activated)
             return;
 
-        current = bottom.raw().getVelocity();
+        current = flywheel.raw().getVelocity();
 
         if (Math.abs(current - target) <= targetThreshold) {
             if (inBandSince < 0)
@@ -46,9 +41,9 @@ public class Shooter {
         }
 
         if (target > 0) {
-//            if (Math.abs(target - velocity()) > useRaw)
-//                power(Math.max(Math.signum(target() - velocity()), 0));
-//            else
+            if (Math.abs(target - velocity()) > useRaw)
+                power(Math.signum(target() - velocity())); // full reverse when far over target
+            else
                 power(Math.max(0, (kV * target()) + (kP * (target() - velocity())) + kS));
         } else {
             power(0);
@@ -56,9 +51,8 @@ public class Shooter {
     }
 
     public void power(double power) {
-        power = Math.max(0, Math.min(1, power));
-// top.setPower(power);
-        bottom.setPower(power);
+        power = Math.max(-1, Math.min(1, power));
+        flywheel.setPower(power);
         this.power = power;
     }
 
@@ -92,28 +86,18 @@ public class Shooter {
         power(0);
     }
 
-    public void hood(double position) {
-        double clamped = Math.max(hoodMin, Math.min(hoodMax, position));
-        hood.setPosition(clamped);
-        hoodPosition = clamped;
-    }
-
-    public double hood() {
-        return hoodPosition;
-    }
-
     public void regress(double distance) {
-        target(Math.round((2 * distance + 2100) / 20.0) * 20.0);
+        target((int) (0.000626653 * Math.pow(distance, 4) - 0.144837 * Math.pow(distance, 3) + 12.47127 * Math.pow(distance, 2) - 463.34524 * distance + 8356.66634));
     }
 
     public double current() {
-        return bottom.raw().getCurrent(CurrentUnit.AMPS);
+        return flywheel.raw().getCurrent(CurrentUnit.AMPS);
     }
 
     public String currentBreakdown() {
-        return String.format(Locale.US, "shooterBottom: %.2fA", bottom.raw().getCurrent(CurrentUnit.AMPS));
+        return String.format(Locale.US, "flywheel2: %.2fA", flywheel.raw().getCurrent(CurrentUnit.AMPS));
     }
 
-    public CommandBuilder enable =instant(this::enable);
+    public CommandBuilder enable = instant(this::enable);
     public CommandBuilder disable = instant(this::disable);
 }

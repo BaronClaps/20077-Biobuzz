@@ -323,7 +323,7 @@ public class TeleIntakeTest {
         press(pad1, "b");
         assertOut(Intake.gateClosed);
         press(pad1, "b");
-        assertOut(Intake.gateClosed);
+        assertStopped(Intake.gateClosed);
         press(pad1, "x");
         assertIn(Intake.gateClosed);
         press(pad1, "b");
@@ -340,12 +340,12 @@ public class TeleIntakeTest {
         assertFeeding();
         run(300);
         press(pad1, "x");
-        assertIn(Intake.gateOpen);
+        assertFeeding();
         run(300);
         press(pad1, "b");
-        assertOut(Intake.gateOpen);
+        assertFeeding();
         run(360);
-        assertOut(Intake.gateOpen);
+        assertFeeding();
         step();
         assertIn(Intake.gateClosed);
     }

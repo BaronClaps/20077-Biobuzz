@@ -132,11 +132,12 @@ public abstract class Tele extends OpMode {
             scoring = false;
         }
 
-        if (pressed(Button.IN))
-            intakeMode = intakeMode == Intake.Mode.IN ? Intake.Mode.STOP : Intake.Mode.IN;
-
-        if (pressed(Button.OUT))
-            intakeMode = Intake.Mode.OUT;
+        if (intakeMode != Intake.Mode.TRANSFER) {
+            if (pressed(Button.IN))
+                intakeMode = intakeMode == Intake.Mode.IN ? Intake.Mode.STOP : Intake.Mode.IN;
+            else if (pressed(Button.OUT))
+                intakeMode = intakeMode == Intake.Mode.OUT ? Intake.Mode.STOP : Intake.Mode.OUT;
+        }
 
         switch (intakeMode) {
             case IN:

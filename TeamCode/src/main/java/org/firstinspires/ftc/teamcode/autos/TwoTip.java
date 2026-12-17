@@ -1,9 +1,8 @@
 package org.firstinspires.ftc.teamcode.autos;
 
-import static com.pedropathing.ivy.commands.Commands.conditional;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
-import static com.pedropathing.ivy.commands.Commands.waitUntil;
+import static com.pedropathing.ivy.groups.Groups.deadline;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
 import com.pedropathing.ivy.CommandBuilder;
@@ -11,7 +10,6 @@ import com.pedropathing.ivy.commands.Commands;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.Tele;
-import org.firstinspires.ftc.teamcode.subsystem.Husky;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.firstinspires.ftc.teamcode.utils.CommandOpMode;
 
@@ -19,8 +17,6 @@ public class TwoTip extends CommandOpMode {
     final Alliance alliance;
     TwoTipPaths paths;
     Robot robot;
-    //    Husky husky;
-    boolean check = false;
 
     public TwoTip(Alliance alliance) {
         this.alliance = alliance;
@@ -29,128 +25,40 @@ public class TwoTip extends CommandOpMode {
     public void init() {
         robot = new Robot(hardwareMap, alliance);
         paths = new TwoTipPaths(robot.follower, alliance);
-//        husky = new Husky(hardwareMap);
 
         robot.pose(paths.start());
-        robot.shooter.disable();
-        robot.turret.angle(Math.toRadians(-117));
         robot.intake.close();
         robot.intake.stop();
-        robot.intake.lowerAdjustable();
-
         robot.intake.raiseFlower();
 
         schedule(
                 sequential(
-                        setup(2180, 0.45, -117),
+                        robot.intake.stop, // the first command starts in init, the rest wait for start
                         instant(() -> robot.pose(paths.start())),
-                        waitUntil(() -> robot.shooter.atTarget())
-                                .raceWith(waitMs(2500)),
-                        robot.shoot(),
-//                        robot.shoot(),
-                        robot.intake(),
-                        robot.intake.raiseAdjustable,
-                        paths.spike()
-                                .raceWith(waitMs(2000)),
-                        setup(2180, 0.455, 35),
-                        paths.park1()
-                                .with(waitMs(250).then(check()))
-                                .raceWith(waitMs(2000)),
-                        waitMs(500),
-                        paths.spikeShoot()
-                                .raceWith(waitMs(5000)),
-                        noCheck(),
-                        waitMs(500),
-                        robot.shoot(),
-                        robot.intake.raiseAdjustable,
-                        robot.intake(),
-                        setup(2180, 0.455, 35),
-                        paths.flower1()
-                                .with(
-                                        waitMs(750)
-                                                .then(robot.intake.lowerFlower)
-                                )
-                                .raceWith(waitMs(3000)),
-                        setup(2180, 0.455, 35),
-                        waitMs(2000),
-                        paths.flower1Shoot()
-                                .with(
-                                        waitMs(250)
-                                                .then(check())
-                                )
-                                .raceWith(waitMs(2000)),
-                        robot.intake.lowerAdjustable,
-                        noCheck(),
-                        robot.shoot(),
-                        robot.intake.raiseAdjustable,
-                        robot.intake(),
-                        paths.flower2()
-                                .with(
-                                        waitUntil(() -> robot.follower.completion() > 0.2)
-                                                .then(
-                                                        robot.intake.raiseAdjustable
-                                                ),
-                                        waitUntil(() -> robot.follower.completion() > 0.8)
-                                                .then(
-                                                        robot.intake.raiseAdjustable,
-                                                        robot.intake.lowerFlower
-                                                )
-                                )
-                                .raceWith(waitMs(5000)),
-                        waitMs(2000),
-                        setup(2180, 0.455, 35),
-                        paths.scan()
-                                .with(
-                                        waitUntil(() -> robot.follower.completion() > 0.3)
-                                                .then(
-                                                        robot.intake.raiseAdjustable,
-                                                        robot.intake.raiseFlower
-                                                ),
-                                        waitMs(250)
-                                                .then(check())
-                                )
-                                .raceWith(waitMs(5000)),
-//                        robot.intake.lowerAdjustable,
-//                        waitMs(1000),
-//                        conditional(
-////                                husky::tipped,
-////                                sequential(
-////                                        paths.scanPark()
-////                                                .with(
-////                                                        robot.intake.raiseFlower,
-////                                                        robot.intake.raiseAdjustable,
-////                                                        robot.intake.stop,
-////                                                        robot.shooter.disable
-////                                                )
-////                                                .raceWith(waitMs(2000))
-////
-////                                ),
-                        noCheck(),
-                        sequential(
-                                paths.score(),
-                                waitMs(500),
-                                robot.shoot(),
-                                paths.park2()
-                                        .with(
-                                                robot.intake.raiseFlower,
-                                                robot.intake.raiseAdjustable,
-                                                robot.intake.stop,
-                                                robot.shooter.disable
-                                        )
-                                        .raceWith(waitMs(2000))
-                        )
-//                        )
+                        waitMs(1500),
+                        shoot(),
+                        waitMs(1500),
+                        deadline(waitMs(1500), paths.cornerSetup(), robot.intake()),
+                        deadline(waitMs(3000), paths.corner()),
+                        deadline(waitMs(3500), paths.cornerScore()),
+                        shoot(),
+                        waitMs(1000),
+                        deadline(waitMs(2000), paths.flower1Setup(), robot.intake.lowerFlower),
+                        deadline(waitMs(2000), paths.flower1()),
+                        deadline(waitMs(2500), paths.flower1Score()),
+                        shoot(),
+                        waitMs(1000),
+                        deadline(waitMs(1000), paths.flower2Setup()),
+                        deadline(waitMs(2000), paths.flower2(), robot.intake.lowerFlower),
+                        deadline(waitMs(1000), paths.flower2Score()),
+                        paths.park()
                 ),
                 Commands.infinite(() -> {
                             robot.update();
-                            if (check) {
-                                robot.intake.check();
-                            }
+                            robot.aim();
                             robot.shooter.enable();
                             telemetry.addData("pose", robot.pose());
                             telemetry.addData("intake", robot.intake.mode);
-//                            telemetry.addData("#", husky.tagsVisible());
-//                            telemetry.addData("tipped", husky.tipped());
                             telemetry.update();
                         }
                 )
@@ -159,29 +67,19 @@ public class TwoTip extends CommandOpMode {
 
     @Override
     public void init_loop() {
+        robot.update();
         if (gamepad1.xWasPressed()) {
             robot.follower.localizer.reset();
         }
     }
 
-    public CommandBuilder setup(double velocity, double hood, double degrees) {
-        return Commands.instant(() -> {
-            robot.shooter.hood(hood);
-            robot.shooter.target(velocity);
-            robot.turret.angle(Math.toRadians(degrees));
-        });
+    // on its own so the next drive can start before the gate closes
+    public CommandBuilder shoot() {
+        return instant(() -> schedule(robot.shoot()));
     }
 
     public void stop() {
         Tele.start = robot.pose();
         super.stop();
-    }
-
-    public CommandBuilder check() {
-        return instant(() -> check = true);
-    }
-
-    public CommandBuilder noCheck() {
-        return instant(() -> check = false);
     }
 }

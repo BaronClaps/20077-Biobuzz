@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode;
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
+import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
 import com.pedropathing.utils.Timer;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -19,7 +20,7 @@ import java.util.function.DoubleSupplier;
 public abstract class Tele extends OpMode {
 
     public enum Button {
-        SHOOT, IN, OUT, FLOWER, ADJUSTABLE, SHOOTER, TURRET, RESET_POSE, RESET_LOCALIZER, AIM_LEFT, AIM_RIGHT, RESET_AIM, VELOCITY_UP, VELOCITY_DOWN, MANUAL, REACTIVATE, BRIEF_OUTTAKE
+        SHOOT, IN, OUT, FLOWER, FLOWER_UP, FLOWER_DOWN, SLOW, FAST, CENTRIC, RESET_POSE
     }
 
     public enum Axis {
@@ -29,15 +30,14 @@ public abstract class Tele extends OpMode {
     private final Alliance alliance;
     private MultipleTelemetry telemetryM;
     private Robot robot;
-    public static Pose start = new Pose(59, 8, Math.toRadians(90));
-    public static Pose resetRed = new Pose(7, 36 + 6.25 + 2, Math.toRadians(0));
-    public static Pose resetBlue = new Pose(141.5 - 7, 141.5 - 44 + 6.25, Math.toRadians(180));
-    private Timer transferTimer = new Timer(), stallTimer = new Timer(), telemetryTimer = new Timer(), previousIntake = new Timer(), trollTimer = new Timer();
-    private boolean previouslyIntakeStall = false, wasRaised = false, shooter = false, flower = false, adjustable = true, opened = false, scoring = false, manual = false, brief = false;
-    public static double targetVelocity = 2200.0, scoringAimOffset = 0.0, audienceAimOffset = 0.0, scoringSpeedOffset = 0.0, audienceSpeedOffset = 0.0;
+    public static Pose start = new Pose(18, 112, Math.toRadians(0));
+    public static Pose resetRed = new Pose(38.5, 72, Math.toRadians(0));
+    public static Pose resetBlue = new Pose(105.5, 72, Math.toRadians(180));
+    private Timer transferTimer = new Timer(), telemetryTimer = new Timer();
+    private boolean flower = false, opened = false, scoring = false, slow = false, robotCentric = true;
+    public static double idleVelocity = 2126, slowSpeed = 0.5;
     public static double telemetryMs = 100;
     public static boolean currents = false;
-    private Intake.Mode previousIntakeState;
     private final Map<Button, BooleanSupplier> buttons = new EnumMap<>(Button.class);
     private final Map<Axis, DoubleSupplier> axes = new EnumMap<>(Axis.class);
     private final EnumSet<Button> pressed = EnumSet.noneOf(Button.class);
@@ -82,7 +82,6 @@ public abstract class Tele extends OpMode {
 
     public void start() {
         robot.intake.raiseFlower();
-        robot.intake.lowerAdjustable();
 //        robot.intake.in();
         robot.shooter.enable();
         robot.intake.close();
@@ -97,30 +96,22 @@ public abstract class Tele extends OpMode {
             if (button.getValue().getAsBoolean())
                 pressed.add(button.getKey());
 
-//        double trollDirection = Math.random();
-//
-//        double trollMultiplier = 20 / trollTimer.seconds() * trollDirection * 30;
-//        if (trollMultiplier > 1) {
-//            trollMultiplier = 1;
-//        }
-//        if (trollTimer.seconds() > 80) {
-//            trollTimer.reset();
-//        }
-//
-//
-//        double trollSpin = Math.random() * 2;
-//        if (trollDirection > 0.5) {
-//            trollSpin *= -1;
-//        }
+        if (pressed(Button.CENTRIC))
+            robotCentric = !robotCentric;
 
-//        robot.follower.manual(axis(Axis.FORWARD) * trollMultiplier, axis(Axis.STRAFE) * trollMultiplier, axis(Axis.TURN) * trollMultiplier + trollSpin);
+        if (pressed(Button.SLOW))
+            slow = true;
+        else if (pressed(Button.FAST))
+            slow = false;
 
-        double slowMultiplier = 1;
-        robot.follower.manual(axis(Axis.FORWARD) * slowMultiplier, axis(Axis.STRAFE) * slowMultiplier, axis(Axis.TURN) * slowMultiplier);
+        double slowMultiplier = slow ? slowSpeed : 1;
+        double forward = axis(Axis.FORWARD) * slowMultiplier, strafe = axis(Axis.STRAFE) * slowMultiplier, turn = axis(Axis.TURN) * slowMultiplier;
+        if (robotCentric)
+            robot.follower.manual(forward, strafe, turn);
+        else
+            robot.follower.manual(ManualDrive.fieldCentric(forward, strafe, turn, robot.pose().heading()));
 
         Intake.Mode intakeMode = robot.intake.mode;
-
-        boolean audienceSide = robot.pose().y() < 70.75;
 
         if (pressed(Button.SHOOT)) {
             transferTimer.reset();
@@ -128,184 +119,72 @@ public abstract class Tele extends OpMode {
             scoring = true;
             intakeMode = Intake.Mode.STOP;
             opened = true;
-        }
-
-        if (transferTimer.seconds() > 1.7 && intakeMode == Intake.Mode.TRANSFER) {
+        } else if (opened && transferTimer.milliseconds() > Intake.gateMs) {
+            transferTimer.reset();
+            intakeMode = Intake.Mode.TRANSFER;
+            opened = false;
+        } else if (scoring && !opened && transferTimer.milliseconds() > Intake.transferMs) {
             intakeMode = Intake.Mode.IN;
             robot.intake.close();
             scoring = false;
         }
 
-        if (transferTimer.seconds() > 0.2 && opened && intakeMode == Intake.Mode.STOP) {
-            intakeMode = Intake.Mode.TRANSFER;
-            opened = false;
-        }
+        if (pressed(Button.IN))
+            intakeMode = intakeMode == Intake.Mode.IN ? Intake.Mode.STOP : Intake.Mode.IN;
 
-        if (pressed(Button.RESET_LOCALIZER))
-            robot.follower.localizer.reset();
-
-        if (intakeMode != Intake.Mode.TRANSFER) {
-            if (pressed(Button.IN)) {
-                intakeMode = ((intakeMode == Intake.Mode.IN || intakeMode == Intake.Mode.SEMI || intakeMode == Intake.Mode.PASSIVE)) ? Intake.Mode.STOP : Intake.Mode.IN;
-            } else if (pressed(Button.OUT)) {
-                intakeMode = (intakeMode == Intake.Mode.OUT) ? Intake.Mode.STOP : Intake.Mode.OUT;
-            }
-        }
+        if (pressed(Button.OUT))
+            intakeMode = Intake.Mode.OUT;
 
         switch (intakeMode) {
             case IN:
                 robot.intake.in();
-//                robot.light.in();
-                robot.intake.check();
-//                stall();
                 break;
             case OUT:
                 robot.intake.out();
-//                robot.light.out();
                 break;
             case STOP:
                 robot.intake.stop();
-//                robot.light.stop();
-                break;
-            case PASSIVE:
-                robot.intake.passive();
-//                robot.light.ready();
-                robot.intake.check();
-//                stall();
                 break;
             case TRANSFER:
                 robot.intake.transfer();
-                //                robot.light.shoot();
-                break;
-            case SEMI:
-                robot.intake.semi();
-//                robot.light.in();
-                robot.intake.check();
-//                stall();
                 break;
         }
 
-        if (pressed(Button.FLOWER)) {
+        if (pressed(Button.FLOWER))
             flower = !flower;
-            if (flower)
-                adjustable = false;
-        }
 
-        if (pressed(Button.BRIEF_OUTTAKE)) {
-            previousIntakeState = intakeMode;
-            robot.intake.out();
-            previousIntake.reset();
-            brief = true;
-        }
-
-        if (previousIntake.milliseconds() < 1500 && intakeMode == Intake.Mode.OUT && brief) {
-            robot.intake.mode = previousIntakeState;
-            brief = false;
-        }
-
-        if (pressed(Button.REACTIVATE)) {
-            previousIntakeState = intakeMode;
-            robot.intake.transfer();
-            previousIntake.reset();
-            brief = true;
-        }
-
-        if (previousIntake.milliseconds() < 150 && intakeMode == Intake.Mode.TRANSFER && brief) {
-            robot.intake.mode = previousIntakeState;
-            brief = false;
-        }
-
-        if (pressed(Button.ADJUSTABLE))
-            adjustable = !adjustable;
-
-        if (pressed(Button.SHOOTER))
-            shooter = !shooter;
-
-        if (adjustable)
-            robot.intake.lowerAdjustable();
-        else
-            robot.intake.raiseAdjustable();
+        if (pressed(Button.FLOWER_UP))
+            flower = false;
+        else if (pressed(Button.FLOWER_DOWN))
+            flower = true;
 
         if (flower)
             robot.intake.lowerFlower();
         else
             robot.intake.raiseFlower();
 
-        if (shooter) {
-            robot.shooter.enable();
-        } else {
-            robot.shooter.disable();
-        }
-
-        if (pressed(Button.RESET_POSE)) {
+        if (pressed(Button.RESET_POSE))
             robot.pose(alliance == Alliance.RED ? resetRed : resetBlue);
-            scoringAimOffset = 0;
-            audienceAimOffset = 0;
-            scoringSpeedOffset = 0;
-            audienceSpeedOffset = 0;
-        }
-
-        if (pressed(Button.AIM_LEFT)) {
-            if (audienceSide) {
-                audienceAimOffset -= 5;
-            } else {
-                scoringAimOffset += 5;
-            }
-        }
-
-        if (pressed(Button.AIM_RIGHT)) {
-            if (audienceSide) {
-                audienceAimOffset += 5;
-            } else {
-                scoringAimOffset -= 5;
-            }
-        }
-
-        if (pressed(Button.RESET_AIM)) {
-            scoringAimOffset = 0;
-            audienceAimOffset = 0;
-        }
-
-        if (pressed(Button.VELOCITY_UP)) {
-            if (audienceSide) {
-                audienceSpeedOffset += 20;
-            } else {
-                scoringSpeedOffset += 20;
-            }
-        }
-
-        if (pressed(Button.VELOCITY_DOWN)) {
-            if (audienceSide) {
-                audienceSpeedOffset -= 20;
-            } else {
-                scoringSpeedOffset -= 20;
-            }
-        }
-
-        if (pressed(Button.MANUAL))
-            manual = !manual;
-
-        if (pressed(Button.TURRET))
-            scoring = !scoring;
-
-        double distance = AimTargets.target(alliance, robot.pose()).distance(robot.pose());
 
         if (scoring) {
-            robot.turret.angle(robot.turret.returnFace(AimTargets.target(alliance, robot.pose()).plus(Pose.zero().withX(audienceSide ? audienceAimOffset : scoringAimOffset)), robot.pose()));
-            double speedOffset = audienceSide ? audienceSpeedOffset : scoringSpeedOffset;
-            if (manual)
-                robot.shooter.target(targetVelocity + speedOffset);
-            else
-                robot.shooter.regress(distance + speedOffset);
+            robot.aim();
         } else {
             robot.turret.angle(0);
-            robot.shooter.target(2160);
+            robot.shooter.target(idleVelocity);
         }
 
         robot.update();
 
+        if (robot.intake.detected())
+            gamepad1.setLedColor(0, 1, 0, 100);
+        else if (pressed(Button.SHOOT))
+            gamepad1.setLedColor(0, 0, 1, 1100);
+        else
+            gamepad1.setLedColor(1, 0, 1, 100);
+
         if (telemetryTimer.milliseconds() > telemetryMs) {
             telemetryTimer.reset();
+            Pose pivot = robot.turret.pivot(robot.pose());
             telemetryM.addData("Pose", robot.pose());
             telemetryM.addData("Turret Angle", Math.toDegrees(robot.turret.angle()));
             telemetryM.addData("Turret Position", robot.turret.pwm());
@@ -314,39 +193,13 @@ public abstract class Tele extends OpMode {
             telemetryM.addData("Shooter Velocity", robot.shooter.velocity());
             telemetryM.addData("Target Velocity", robot.shooter.target());
             telemetryM.addData("Shooter Power", robot.shooter.power());
-            telemetryM.addData("Distance from  ", distance);
-            telemetryM.addData("Scoring Offset", scoringAimOffset);
-            telemetryM.addData("Audience Offset", audienceAimOffset);
-            telemetryM.addData("Intake Over Current", robot.intake.intakeStalling());
-            telemetryM.addData("Transfer Over Current", robot.intake.transferStalling());
+            telemetryM.addData("Distance from  ", AimTargets.target(alliance, pivot).distance(pivot));
+            telemetryM.addData("Intake Distance", robot.intake.distance());
+            telemetryM.addData("Ball Detected", robot.intake.detected());
             telemetryM.addData("Scoring", scoring);
-            telemetryM.addData("Manual", manual);
-            telemetryM.addData("Delta X", robot.pose().x() - AimTargets.aim(alliance, robot.pose()).x());
             if (currents)
                 telemetryM.addLine(robot.currentBreakdown());
             telemetryM.update();
-        }
-    }
-
-    public void stop() {
-//        robot.light.off();
-        super.stop();
-    }
-
-    public void stall() {
-        if (stallTimer.milliseconds() > Intake.checkMs) {
-            stallTimer.reset();
-            boolean intakeStall = robot.intake.intakeStalling();
-            if (intakeStall && previouslyIntakeStall && !wasRaised) {
-                adjustable = false;
-                wasRaised = true;
-                return;
-            } else if (intakeStall && previouslyIntakeStall) {
-                return;
-            }
-
-            previouslyIntakeStall = intakeStall;
-            wasRaised = false;
         }
     }
 }

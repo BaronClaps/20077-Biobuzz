@@ -134,7 +134,7 @@ public class TeleIntakeTest {
         set(Robot.class, robot, "hubs", Collections.emptyList());
         set(Robot.class, robot, "loop", new Timer());
 
-        robot.pose(Tele.start);
+        robot.pose(alliance == Alliance.RED ? Tele.startRed : Tele.startBlue);
 
         this.tele = tele;
         tele.gamepad1 = new Gamepad();
@@ -432,7 +432,7 @@ public class TeleIntakeTest {
         assertPose(38.5, 72, 0);
         pad1.right_stick_button = true;
         step();
-        robot.pose(Tele.start);
+        robot.pose(Tele.startRed);
         step();
         assertPose(38.5, 72, 0);
         pad1.right_stick_button = false;

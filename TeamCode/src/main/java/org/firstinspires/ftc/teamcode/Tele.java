@@ -30,7 +30,8 @@ public abstract class Tele extends OpMode {
     private final Alliance alliance;
     private MultipleTelemetry telemetryM;
     private Robot robot;
-    public static Pose start = new Pose(18, 112, Math.toRadians(0));
+    public static Pose startRed = new Pose(18, 112, Math.toRadians(0));
+    public static Pose startBlue = new Pose(126, 32, Math.toRadians(180));
     public static Pose resetRed = new Pose(38.5, 72, Math.toRadians(0));
     public static Pose resetBlue = new Pose(105.5, 72, Math.toRadians(180));
     private Timer transferTimer = new Timer(), telemetryTimer = new Timer();
@@ -68,7 +69,7 @@ public abstract class Tele extends OpMode {
     @Override
     public void init() {
         robot = new Robot(hardwareMap, alliance);
-        robot.pose(start);
+        robot.pose(alliance == Alliance.RED ? startRed : startBlue);
         controls();
 
         telemetryM = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
@@ -78,7 +79,7 @@ public abstract class Tele extends OpMode {
     public void init_loop() {
         if (gamepad1.xWasPressed()) {
             robot.follower.localizer.reset();
-            robot.pose(start);
+            robot.pose(alliance == Alliance.RED ? startRed : startBlue);
         }
     }
 

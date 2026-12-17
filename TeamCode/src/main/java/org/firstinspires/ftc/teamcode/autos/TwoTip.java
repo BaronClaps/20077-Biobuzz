@@ -57,8 +57,12 @@ public class TwoTip extends CommandOpMode {
                 ),
                 Commands.infinite(() -> {
                             robot.update();
-                            if (robot.pose() != null)
-                                Tele.start = robot.pose();
+                            if (robot.pose() != null) {
+                                if (alliance == Alliance.RED)
+                                    Tele.startRed = robot.pose();
+                                else
+                                    Tele.startBlue = robot.pose();
+                            }
                             robot.aim();
                             robot.shooter.enable();
                             telemetry.addData("pose", robot.pose());

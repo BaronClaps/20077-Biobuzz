@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.autos;
 
 import static org.junit.Assert.assertEquals;
 
+import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.pedropathing.utils.Timer;
@@ -20,6 +21,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
+import org.firstinspires.ftc.teamcode.SoloTele;
 import org.firstinspires.ftc.teamcode.Tele;
 import org.firstinspires.ftc.teamcode.subsystem.Intake;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
@@ -39,7 +41,8 @@ import java.util.Map;
 public class TwoTipTest {
     final Map<String, Double> written = new HashMap<>();
     final List<String> drives = new ArrayList<>(), intake = new ArrayList<>(), gate = new ArrayList<>(), flower = new ArrayList<>();
-    final Pose teleStart = Tele.start;
+    final Pose startRed = Tele.startRed, startBlue = Tele.startBlue;
+    final Telemetry telemetry = device(Telemetry.class, "telemetry");
     TwoTip auto;
     Path lastPath;
     Pose2D pose = new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.RADIANS, 0);
@@ -101,12 +104,8 @@ public class TwoTipTest {
         }
     }
 
-    void init(Alliance alliance) {
-        Timer.now = 0;
-        auto = new TwoTip(alliance);
-        auto.gamepad1 = new Gamepad();
-        auto.telemetry = device(Telemetry.class, "telemetry");
-        auto.hardwareMap = new HardwareMap(null, null) {
+    HardwareMap hardwareMap() {
+        return new HardwareMap(null, null) {
             @Override
             public <T> T get(Class<? extends T> type, String name) {
                 if (type == GoBildaPinpointDriver.class)
@@ -121,6 +120,14 @@ public class TwoTipTest {
                 return Collections.emptyList();
             }
         };
+    }
+
+    void init(Alliance alliance) {
+        Timer.now = 0;
+        auto = new TwoTip(alliance);
+        auto.gamepad1 = new Gamepad();
+        auto.telemetry = telemetry;
+        auto.hardwareMap = hardwareMap();
         auto.init();
     }
 
@@ -182,12 +189,19 @@ public class TwoTipTest {
                 "25.5 open", "26.5 closed"
         ), gate);
         assertEquals(Arrays.asList("0.0 up", "12.0 down"), flower);
+
+        // the fake robot never leaves the start pose, so the goal stays 9 degrees right of it
+        assertEquals(0.505 - 8.987 / 355, written.get("leftTurret"), 1e-4);
+        assertEquals(0.495 + 8.987 / 355, written.get("rightTurret"), 1e-4);
+        assertEquals(2130, auto.robot.shooter.target(), 0);
+        assertEquals(1, written.get("flywheel2"), 0);
     }
 
     @After
     public void stop() {
-        auto.stop();
-        Tele.start = teleStart;
+        Scheduler.reset();
+        Tele.startRed = startRed;
+        Tele.startBlue = startBlue;
     }
 
     @Test
@@ -204,21 +218,50 @@ public class TwoTipTest {
         assertTimes();
     }
 
-    @Test
-    public void savesPoseForTele() {
-        init(Alliance.RED);
-        auto.loop();
-        pose = new Pose2D(DistanceUnit.INCH, 20, 110, AngleUnit.DEGREES, 30);
-        auto.loop();
-        assertEquals(20, Tele.start.x(), 1e-9);
-        assertEquals(110, Tele.start.y(), 1e-9);
-        assertEquals(30, Math.toDegrees(Tele.start.heading()), 1e-9);
+    void initTele(Alliance alliance) {
+        Tele tele = new SoloTele(alliance);
+        tele.gamepad1 = new Gamepad();
+        tele.gamepad2 = new Gamepad();
+        tele.hardwareMap = hardwareMap();
+        pose = new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.RADIANS, 0);
+        try {
+            tele.init();
+        } catch (LinkageError e) {
+            // Dashboard only loads on the robot, and Tele.init() gets it last
+        }
+    }
+
+    void assertPose(double x, double y, double degrees) {
+        assertEquals(x, pose.getX(DistanceUnit.INCH), 1e-9);
+        assertEquals(y, pose.getY(DistanceUnit.INCH), 1e-9);
+        assertEquals(Math.cos(Math.toRadians(degrees)), Math.cos(pose.getHeading(AngleUnit.RADIANS)), 1e-9);
+        assertEquals(Math.sin(Math.toRadians(degrees)), Math.sin(pose.getHeading(AngleUnit.RADIANS)), 1e-9);
     }
 
     @Test
-    public void keepsPoseWhenStoppedBeforeInit() {
+    public void teleStartsWhereAutoEnded() {
+        for (Alliance alliance : Alliance.values()) {
+            init(alliance);
+            auto.loop();
+            pose = new Pose2D(DistanceUnit.INCH, 20, 110, AngleUnit.DEGREES, 30);
+            auto.loop();
+            initTele(alliance);
+            assertPose(20, 110, 30);
+            auto.stop();
+        }
+    }
+
+    @Test
+    public void teleStartsParkedWithoutAuto() {
+        initTele(Alliance.RED);
+        assertPose(18, 112, 0);
+        initTele(Alliance.BLUE);
+        assertPose(126, 32, 180);
+    }
+
+    @Test
+    public void stopsBeforeInit() {
         auto = new TwoTip(Alliance.RED);
         auto.stop();
-        assertEquals(teleStart, Tele.start);
     }
 }

@@ -98,7 +98,7 @@ public class ShooterAutoTuner extends LinearOpMode {
 // ================================================================
 
     /** Velocity (ticks/s) the control tests run at. Clamped to 90% of the max measured velocity. */
-    public static double TEST_TARGET = 2160;
+    public static double TEST_TARGET = 2140;
 
     // ---- Phase 1: ramp ----
     public static double RAMP_MIN_POWER = 0.15;

@@ -17,13 +17,13 @@ import static com.pedropathing.ivy.commands.Commands.instant;
 public class Shooter {
     private final CachedMotor flywheel;
     private double target = 0, current = 0, power;
-    public static double kS = 0.05, kV = 0.00034, kP = 0.0025, useRaw = 300, targetThreshold = 40;
+    public static double kS = 0.107, kV = 0.00029170, kP = 0.00327, useRaw = 300, targetThreshold = 40;
     public static double writeThreshold = 0.01;
     public boolean activated = false;
 
     public Shooter(HardwareMap hardwareMap) {
         flywheel = new CachedMotor(hardwareMap.get(DcMotorEx.class, "flywheel2"), writeThreshold);
-        flywheel.setDirection(DcMotorSimple.Direction.REVERSE);
+        flywheel.setDirection(DcMotorSimple.Direction.FORWARD);
     }
 
     public void update() {

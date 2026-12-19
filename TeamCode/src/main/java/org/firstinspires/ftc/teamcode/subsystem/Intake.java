@@ -21,11 +21,11 @@ public class Intake {
     public final CachedMotor i, t;
     public final Servo gate, flower;
     private final DistanceSensor sensor;
-    public static double inIntakePower = 1, inTransferPower = 0, outIntakePower = -1, outTransferPower = -1, shootIntakePower = 0.5, shootTransferPower = 0.5;
+    public static double inIntakePower = 1, inTransferPower = 0, outIntakePower = -1, outTransferPower = -1, shootIntakePower = 0.75, shootTransferPower = 1;
     public static double gateOpen = 0.36, gateClosed = 0.53;
-    public static double flowerDown = 0.63, flowerUp = 0.86;
+    public static double flowerDown = .59, flowerUp = .78;
     public static double sensorThreshold = 5;
-    public static double gateMs = 0, transferMs = 1000;
+    public static double gateMs = 100, transferMs = 1000;
     public Mode mode = Mode.STOP;
     private double distance = DistanceUnit.infinity;
 

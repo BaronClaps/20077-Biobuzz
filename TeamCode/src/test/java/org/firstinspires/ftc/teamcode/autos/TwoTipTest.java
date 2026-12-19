@@ -26,6 +26,7 @@ import org.firstinspires.ftc.teamcode.Tele;
 import org.firstinspires.ftc.teamcode.subsystem.Intake;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 
 import java.lang.reflect.Proxy;
@@ -46,6 +47,15 @@ public class TwoTipTest {
     TwoTip auto;
     Path lastPath;
     Pose2D pose = new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.RADIANS, 0);
+    double startTurret;
+    final double gateMs = Intake.gateMs, transferMs = Intake.transferMs;
+
+    // the auto times below are written for these
+    @Before
+    public void setUp() {
+        Intake.gateMs = 100;
+        Intake.transferMs = 1000;
+    }
 
     <T> T device(Class<T> type, String name) {
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> {
@@ -143,18 +153,25 @@ public class TwoTipTest {
             auto.loop();
             Path path = auto.robot.follower.currentPath();
             if (path != null && path != lastPath)
-                drives.add(String.format(Locale.US, "%.1f %s", ms / 1000.0, name(path.endPose())));
+                drives.add(String.format(Locale.US, "%.2f %s", seconds(ms), name(path.endPose())));
             lastPath = path;
             track(intake, ms, auto.robot.intake.mode);
             track(gate, ms, written.get("gate") == Intake.gateOpen ? "open" : "closed");
             track(flower, ms, written.get("flower") == Intake.flowerDown ? "down" : "up");
+            if (ms == 2000)
+                startTurret = written.get("leftTurret");
             Timer.now += 1_000_000;
         }
     }
 
+    // to the nearest 0.05 s, so a loop or two of delay doesn't matter
+    double seconds(int ms) {
+        return Math.round(ms / 50.0) * 0.05;
+    }
+
     void track(List<String> list, int ms, Object value) {
         if (list.isEmpty() || !list.get(list.size() - 1).endsWith(" " + value))
-            list.add(String.format(Locale.US, "%.1f %s", ms / 1000.0, value));
+            list.add(String.format(Locale.US, "%.2f %s", seconds(ms), value));
     }
 
     String name(Pose end) {
@@ -169,37 +186,40 @@ public class TwoTipTest {
 
     void assertTimes() {
         assertEquals(Arrays.asList(
-                "3.0 cornerSetup", "4.5 corner", "7.5 score",
-                "12.0 flower1Setup", "14.0 flower1", "16.0 score",
-                "19.5 flower2Setup", "20.5 flower2", "22.5 score",
-                "26.5 park"
+                "3.75 cornerSetup", "5.25 corner", "6.75 score",
+                "10.50 flower1Setup", "12.50 flower1", "14.50 score",
+                "18.00 flower2Setup", "19.00 flower2", "22.00 score",
+                "25.75 park"
         ), drives);
         assertEquals(Arrays.asList(
-                "0.0 STOP",
-                "1.5 TRANSFER", "2.5 IN",
-                "11.0 STOP", "11.0 TRANSFER", "12.0 IN",
-                "18.5 STOP", "18.5 TRANSFER", "19.5 IN",
-                "25.5 STOP", "25.5 TRANSFER", "26.5 IN"
+                "0.00 STOP",
+                "2.35 TRANSFER", "3.35 IN",
+                "9.75 STOP", "9.85 TRANSFER", "10.85 IN",
+                "17.00 STOP", "17.10 TRANSFER", "18.10 IN",
+                "25.00 STOP", "25.10 TRANSFER", "26.10 IN"
         ), intake);
         assertEquals(Arrays.asList(
-                "0.0 closed",
-                "1.5 open", "2.5 closed",
-                "11.0 open", "12.0 closed",
-                "18.5 open", "19.5 closed",
-                "25.5 open", "26.5 closed"
+                "0.00 closed",
+                "2.25 open", "3.35 closed",
+                "9.75 open", "10.85 closed",
+                "17.00 open", "18.10 closed",
+                "25.00 open", "26.10 closed"
         ), gate);
-        assertEquals(Arrays.asList("0.0 up", "12.0 down"), flower);
+        assertEquals(Arrays.asList("0.00 up", "10.50 down"), flower);
 
-        // the fake robot never leaves the start pose, so the goal stays 9 degrees right of it
-        assertEquals(0.505 - 8.987 / 355, written.get("leftTurret"), 1e-4);
-        assertEquals(0.495 + 8.987 / 355, written.get("rightTurret"), 1e-4);
-        assertEquals(2130, auto.robot.shooter.target(), 0);
+        // the turret aims from Sunshine's fixed spots, the flywheel from where the robot is
+        assertEquals(0.505 - 2.5873 / 355, startTurret, 1e-4);
+        assertEquals(0.505 + 23.0149 / 355, written.get("leftTurret"), 1e-4);
+        assertEquals(0.495 - 23.0149 / 355, written.get("rightTurret"), 1e-4);
+        assertEquals(2099, auto.robot.shooter.target(), 0);
         assertEquals(1, written.get("flywheel2"), 0);
     }
 
     @After
     public void stop() {
         Scheduler.reset();
+        Intake.gateMs = gateMs;
+        Intake.transferMs = transferMs;
         Tele.startRed = startRed;
         Tele.startBlue = startBlue;
     }
@@ -236,9 +256,9 @@ public class TwoTipTest {
 
     @Test
     public void lateDrivesGiveUp() {
-        assertGivesUp(7600, 11000, 20, 35); // shoots from where it is
-        assertGivesUp(16100, 18500, 25, 90);
-        assertGivesUp(26600, 29500, 30, 126); // park
+        assertGivesUp(6850, 9750, 20, 35); // shoots from where it is
+        assertGivesUp(14600, 17000, 25, 90);
+        assertGivesUp(25850, 28750, 30, 126); // park
     }
 
     @Test
@@ -317,8 +337,8 @@ public class TwoTipTest {
     @Test
     public void stopsPushingTheWall() {
         for (Alliance alliance : Alliance.values()) {
-            assertStopsPushing(alliance, 4500, 6.6, 12); // corner
-            assertStopsPushing(alliance, 16000, 37.5, 133.25); // score
+            assertStopsPushing(alliance, 5250, 6.6, 12); // corner
+            assertStopsPushing(alliance, 14500, 37.5, 133.25); // score
         }
     }
 }

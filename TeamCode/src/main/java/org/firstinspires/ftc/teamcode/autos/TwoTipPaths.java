@@ -17,7 +17,7 @@ public class TwoTipPaths {
     public final PoseFactory poseFactory;
     public final Follower follower;
 
-    public final Pose start, cornerSetup, corner, flower1Setup, flower1, flower2Setup, flower2, score, park;
+    public final Pose start, cornerSetup, corner, flower1Setup, flower1, flower2Setup, flower2, score, park, aimStart, aimScore;
 
     public TwoTipPaths(Follower follower, Alliance alliance) {
         this.follower = follower;
@@ -34,14 +34,18 @@ public class TwoTipPaths {
         corner = poseFactory.of(4, 12, 270);
 
         flower1Setup = poseFactory.of(24, 49.5, 180);
-        flower1 = poseFactory.of(14, 49.5, 180);
+        flower1 = poseFactory.of(12, 49.5, 180);
 
         flower2Setup = poseFactory.of(49.5, 120, 90);
-        flower2 = poseFactory.of(49.5, 131, 90);
+        flower2 = poseFactory.of(49.5, 134, 90);
 
         score = poseFactory.of(37.5, 136, 270);
 
         park = poseFactory.of(18, 112, 0);
+
+        // the turret aims as if the robot were here, not from its pose
+        aimStart = poseFactory.of(59, 9, 90);
+        aimScore = poseFactory.of(40.5, 139, 270);
     }
 
     public Pose start() {

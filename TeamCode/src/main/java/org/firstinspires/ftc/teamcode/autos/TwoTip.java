@@ -36,25 +36,28 @@ public class TwoTip extends CommandOpMode {
         schedule(
                 sequential(
                         robot.intake.stop, // the first command starts in init, the rest wait for start
-                        instant(() -> robot.pose(paths.start())),
-                        waitMs(1500),
+                        instant(() -> {
+                            robot.pose(paths.start());
+                            robot.aim(paths.aimStart);
+                        }),
+                        waitMs(2250),
                         shoot(),
                         waitMs(1500),
                         deadline(waitMs(1500), paths.cornerSetup(), robot.intake()),
-                        deadline(waitMs(3000), paths.corner()),
-                        deadline(waitMs(3500), paths.cornerScore()),
+                        deadline(waitMs(1500), paths.corner()),
+                        deadline(waitMs(3000), paths.cornerScore(), instant(() -> robot.aim(paths.aimScore))),
                         shoot(),
-                        waitMs(1000),
+                        waitMs(750),
                         deadline(waitMs(2000), paths.flower1Setup(), robot.intake.lowerFlower),
                         deadline(waitMs(2000), paths.flower1()),
                         deadline(waitMs(2500), paths.flower1Score()),
                         shoot(),
                         waitMs(1000),
                         deadline(waitMs(1000), paths.flower2Setup()),
-                        deadline(waitMs(2000), paths.flower2(), robot.intake.lowerFlower),
+                        deadline(waitMs(3000), paths.flower2(), robot.intake.lowerFlower),
                         deadline(waitMs(3000), paths.flower2Score()),
                         shoot(),
-                        waitMs(1000),
+                        waitMs(750),
                         deadline(waitMs(3000), paths.park()),
                         instant(this::holdHere)
                 ),
@@ -67,7 +70,7 @@ public class TwoTip extends CommandOpMode {
                                 else
                                     Tele.startBlue = robot.pose();
                             }
-                            robot.aim();
+                            robot.speed();
                             robot.shooter.enable();
                             telemetry.addData("pose", robot.pose());
                             telemetry.addData("intake", robot.intake.mode);

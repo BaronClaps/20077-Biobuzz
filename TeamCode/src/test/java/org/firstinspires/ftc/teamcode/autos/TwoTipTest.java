@@ -132,9 +132,13 @@ public class TwoTipTest {
         };
     }
 
+    TwoTip create(Alliance alliance) {
+        return new TwoTip(alliance);
+    }
+
     void init(Alliance alliance) {
         Timer.now = 0;
-        auto = new TwoTip(alliance);
+        auto = create(alliance);
         auto.gamepad1 = new Gamepad();
         auto.telemetry = telemetry;
         auto.hardwareMap = hardwareMap();

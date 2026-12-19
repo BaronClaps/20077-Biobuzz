@@ -26,7 +26,7 @@ public class TwoTip extends CommandOpMode {
 
     public void init() {
         robot = new Robot(hardwareMap, alliance);
-        paths = new TwoTipPaths(robot.follower, alliance);
+        paths = paths();
 
         robot.pose(paths.start());
         robot.intake.close();
@@ -34,33 +34,7 @@ public class TwoTip extends CommandOpMode {
         robot.intake.raiseFlower();
 
         schedule(
-                sequential(
-                        robot.intake.stop, // the first command starts in init, the rest wait for start
-                        instant(() -> {
-                            robot.pose(paths.start());
-                            robot.aim(paths.aimStart);
-                        }),
-                        waitMs(2250),
-                        shoot(),
-                        waitMs(1500),
-                        deadline(waitMs(1500), paths.cornerSetup(), robot.intake()),
-                        deadline(waitMs(1500), paths.corner()),
-                        deadline(waitMs(3000), paths.cornerScore(), instant(() -> robot.aim(paths.aimScore))),
-                        shoot(),
-                        waitMs(750),
-                        deadline(waitMs(2000), paths.flower1Setup(), robot.intake.lowerFlower),
-                        deadline(waitMs(2000), paths.flower1()),
-                        deadline(waitMs(2500), paths.flower1Score()),
-                        shoot(),
-                        waitMs(1000),
-                        deadline(waitMs(1000), paths.flower2Setup()),
-                        deadline(waitMs(3000), paths.flower2(), robot.intake.lowerFlower),
-                        deadline(waitMs(3000), paths.flower2Score()),
-                        shoot(),
-                        waitMs(750),
-                        deadline(waitMs(3000), paths.park()),
-                        instant(this::holdHere)
-                ),
+                routine(),
                 Commands.infinite(() -> {
                             robot.update();
                             stall();
@@ -77,6 +51,40 @@ public class TwoTip extends CommandOpMode {
                             telemetry.update();
                         }
                 )
+        );
+    }
+
+    TwoTipPaths paths() {
+        return new TwoTipPaths(robot.follower, alliance);
+    }
+
+    CommandBuilder routine() {
+        return sequential(
+                robot.intake.stop, // the first command starts in init, the rest wait for start
+                instant(() -> {
+                    robot.pose(paths.start());
+                    robot.aim(paths.aimStart);
+                }),
+                waitMs(2250),
+                shoot(),
+                waitMs(1500),
+                deadline(waitMs(1500), paths.cornerSetup(), robot.intake()),
+                deadline(waitMs(1500), paths.corner()),
+                deadline(waitMs(3000), paths.cornerScore(), instant(() -> robot.aim(paths.aimScore))),
+                shoot(),
+                waitMs(750),
+                deadline(waitMs(2000), paths.flower1Setup(), robot.intake.lowerFlower),
+                deadline(waitMs(2000), paths.flower1()),
+                deadline(waitMs(2500), paths.flower1Score()),
+                shoot(),
+                waitMs(1000),
+                deadline(waitMs(1000), paths.flower2Setup()),
+                deadline(waitMs(3000), paths.flower2(), robot.intake.lowerFlower),
+                deadline(waitMs(3000), paths.flower2Score()),
+                shoot(),
+                waitMs(750),
+                deadline(waitMs(3000), paths.park()),
+                instant(this::holdHere)
         );
     }
 
@@ -105,7 +113,7 @@ public class TwoTip extends CommandOpMode {
     }
 
     // a timeout only ends the command, the follower keeps driving
-    private void holdHere() {
+    void holdHere() {
         robot.follower.hold(robot.pose());
     }
 }

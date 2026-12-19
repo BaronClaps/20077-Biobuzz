@@ -1,17 +1,16 @@
 package org.firstinspires.ftc.teamcode.autos;
 
-import static com.pedropathing.ivy.commands.Commands.conditional;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
-import static com.pedropathing.ivy.commands.Commands.waitUntil;
+import static com.pedropathing.ivy.groups.Groups.deadline;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
 import com.pedropathing.ivy.CommandBuilder;
 import com.pedropathing.ivy.commands.Commands;
+import com.pedropathing.utils.Timer;
 
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.Tele;
-import org.firstinspires.ftc.teamcode.subsystem.Husky;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.firstinspires.ftc.teamcode.utils.CommandOpMode;
 
@@ -19,9 +18,7 @@ public class TwoTip extends CommandOpMode {
     final Alliance alliance;
     TwoTipPaths paths;
     Robot robot;
-    //    Husky husky;
-    boolean check = false;
-    double angle = -117;
+    Timer stallTimer = new Timer();
 
     public TwoTip(Alliance alliance) {
         this.alliance = alliance;
@@ -29,168 +26,94 @@ public class TwoTip extends CommandOpMode {
 
     public void init() {
         robot = new Robot(hardwareMap, alliance);
-        paths = new TwoTipPaths(robot.follower, alliance);
-//        husky = new Husky(hardwareMap);
+        paths = paths();
 
         robot.pose(paths.start());
-        robot.shooter.disable();
-        robot.turret.angle(Math.toRadians(angle));
         robot.intake.close();
         robot.intake.stop();
-        robot.intake.lowerAdjustable();
-
         robot.intake.raiseFlower();
 
         schedule(
-                sequential(
-                        waitMs(1),
-                        setup(2180, 0.45, angle),
-                        instant(() -> robot.pose(paths.start())),
-                        waitUntil(() -> robot.shooter.atTarget())
-                                .raceWith(waitMs(2500)),
-                        robot.shoot(),
-//                        robot.shoot(),
-                        robot.intake(),
-                        robot.intake.raiseAdjustable,
-                        paths.spike()
-                                .raceWith(waitMs(2000)),
-                        setup(2180, 0.455, 35),
-                        paths.park1()
-                                .with(waitMs(250).then(check()))
-                                .raceWith(waitMs(2000)),
-                        waitMs(500),
-                        paths.spikeShoot()
-                                .raceWith(waitMs(5000)),
-                        noCheck(),
-                        waitMs(500),
-                        robot.shoot(),
-                        robot.intake.raiseAdjustable,
-                        robot.intake(),
-                        setup(2180, 0.455, 35),
-                        paths.flower1()
-                                .with(
-                                        waitMs(750)
-                                                .then(robot.intake.lowerFlower)
-                                )
-                                .raceWith(waitMs(3000)),
-                        setup(2180, 0.455, 35),
-                        waitMs(2000),
-                        paths.flower1Shoot()
-                                .with(
-                                        waitMs(250)
-                                                .then(check())
-                                )
-                                .raceWith(waitMs(2000)),
-                        robot.intake.lowerAdjustable,
-                        noCheck(),
-                        robot.shoot(),
-                        robot.intake.raiseAdjustable,
-                        robot.intake(),
-                        paths.flower2()
-                                .with(
-                                        waitUntil(() -> robot.follower.completion() > 0.2)
-                                                .then(
-                                                        robot.intake.raiseAdjustable
-                                                ),
-                                        waitUntil(() -> robot.follower.completion() > 0.8)
-                                                .then(
-                                                        robot.intake.raiseAdjustable,
-                                                        robot.intake.lowerFlower
-                                                )
-                                )
-                                .raceWith(waitMs(5000)),
-                        waitMs(2000),
-                        setup(2180, 0.455, 35),
-                        paths.score()
-                                .with(
-                                        waitUntil(() -> robot.follower.completion() > 0.3)
-                                                .then(
-                                                        robot.intake.raiseAdjustable,
-                                                        robot.intake.raiseFlower
-                                                ),
-                                        waitMs(250)
-                                                .then(check())
-                                )
-                                .raceWith(waitMs(5000)),
-//                        robot.intake.lowerAdjustable,
-//                        waitMs(1000),
-//                        conditional(
-////                                husky::tipped,
-////                                sequential(
-////                                        paths.scanPark()
-////                                                .with(
-////                                                        robot.intake.raiseFlower,
-////                                                        robot.intake.raiseAdjustable,
-////                                                        robot.intake.stop,
-////                                                        robot.shooter.disable
-////                                                )
-////                                                .raceWith(waitMs(2000))
-////
-////                                ),
-                        noCheck(),
-                        sequential(
-                                waitMs(500),
-                                robot.shoot(),
-                                paths.park2()
-                                        .with(
-                                                robot.intake.raiseFlower,
-                                                robot.intake.raiseAdjustable,
-                                                robot.intake.stop,
-                                                robot.shooter.disable
-                                        )
-                                        .raceWith(waitMs(2000))
-                        )
-//                        )
-                ),
+                routine(),
                 Commands.infinite(() -> {
                             robot.update();
-                            if (check) {
-                                robot.intake.check();
+                            stall();
+                            if (robot.pose() != null) {
+                                if (alliance == Alliance.RED)
+                                    Tele.startRed = robot.pose();
+                                else
+                                    Tele.startBlue = robot.pose();
                             }
+                            robot.speed();
                             robot.shooter.enable();
                             telemetry.addData("pose", robot.pose());
                             telemetry.addData("intake", robot.intake.mode);
-//                            telemetry.addData("#", husky.tagsVisible());
-//                            telemetry.addData("tipped", husky.tipped());
                             telemetry.update();
                         }
                 )
         );
     }
 
+    TwoTipPaths paths() {
+        return new TwoTipPaths(robot.follower, alliance);
+    }
+
+    CommandBuilder routine() {
+        return sequential(
+                robot.intake.stop, // the first command starts in init, the rest wait for start
+                instant(() -> {
+                    robot.pose(paths.start());
+                    robot.aim(paths.aimStart);
+                }),
+                waitMs(2250),
+                shoot(),
+                waitMs(1500),
+                deadline(waitMs(1500), paths.cornerSetup(), robot.intake()),
+                deadline(waitMs(1500), paths.corner()),
+                deadline(waitMs(3000), paths.cornerScore(), instant(() -> robot.aim(paths.aimScore))),
+                shoot(),
+                waitMs(750),
+                deadline(waitMs(2000), paths.flower1Setup(), robot.intake.lowerFlower),
+                deadline(waitMs(2000), paths.flower1()),
+                deadline(waitMs(2500), paths.flower1Score()),
+                shoot(),
+                waitMs(1000),
+                deadline(waitMs(1000), paths.flower2Setup()),
+                deadline(waitMs(3000), paths.flower2(), robot.intake.lowerFlower),
+                deadline(waitMs(3000), paths.flower2Score()),
+                shoot(),
+                waitMs(750),
+                deadline(waitMs(3000), paths.park()),
+                instant(this::holdHere)
+        );
+    }
+
     @Override
     public void init_loop() {
+        robot.update();
         if (gamepad1.xWasPressed()) {
             robot.follower.localizer.reset();
         }
-
-        if (gamepad1.dpadLeftWasPressed())
-            angle += 2;
-
-        if (gamepad1.dpadRightWasPressed())
-            angle -= 2;
-
-        robot.turret.angle(Math.toRadians(angle));
     }
 
-    public CommandBuilder setup(double velocity, double hood, double degrees) {
-        return Commands.instant(() -> {
-            robot.shooter.hood(hood);
-            robot.shooter.target(velocity);
-            robot.turret.angle(Math.toRadians(degrees));
+    // Pedro 3 keeps driving at full power when the wall stops it just short of the end
+    private void stall() {
+        if (!robot.follower.following() || robot.follower.distanceToEndpoint() > 4 || robot.follower.velocity().linSpeed() > 1)
+            stallTimer.reset();
+        else if (stallTimer.milliseconds() > 250)
+            robot.follower.hold(robot.pose().withHeading(robot.follower.currentPath().endPose().heading()));
+    }
+
+    // on its own so the next drive can start before the gate closes
+    public CommandBuilder shoot() {
+        return instant(() -> {
+            holdHere();
+            schedule(robot.shoot());
         });
     }
 
-    public void stop() {
-        Tele.start = robot.pose();
-        super.stop();
-    }
-
-    public CommandBuilder check() {
-        return instant(() -> check = true);
-    }
-
-    public CommandBuilder noCheck() {
-        return instant(() -> check = false);
+    // a timeout only ends the command, the follower keeps driving
+    void holdHere() {
+        robot.follower.hold(robot.pose());
     }
 }

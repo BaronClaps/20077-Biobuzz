@@ -27,7 +27,7 @@ public class VisionTest extends LinearOpMode {
     List<Path> legs = new ArrayList<>(); // the last route's paths, driven one after the other
     int leg = 0;
     boolean driving = false;
-    long beamSince = 0; // when the intake beam became blocked, 0 = clear
+    long beamSince = 0; // when the intake sensor became blocked, 0 = clear
     String driveResult = "";
     final List<String> report = new ArrayList<>();
     int runs = 0;
@@ -54,7 +54,8 @@ public class VisionTest extends LinearOpMode {
                 driveResult = "";
             }
             if (driving) {
-                if (!intake.intakeStalling()) beamSince = 0;
+                intake.update();
+                if (!intake.detected()) beamSince = 0;
                 else if (beamSince == 0) beamSince = System.nanoTime();
             }
             boolean full = driving && beamSince != 0 && ms(beamSince) >= Pickup.fullBeamMs;
@@ -63,7 +64,7 @@ public class VisionTest extends LinearOpMode {
                 driveResult = full ? String.format(Locale.US, "stopped: intake full on path %d of %d at %.0f%%", leg + 1, legs.size(), 100 * follower.completion())
                         : follower.isBusy() ? "stopped with X" : "route finished";
                 follower.stop();
-                if (full) intake.passive(); else intake.stop(); // a full intake is held at passive power, as in Tele
+                intake.stop();
                 driving = false;
                 legs.clear(); // the robot has moved: press A for a fresh route from here
             }

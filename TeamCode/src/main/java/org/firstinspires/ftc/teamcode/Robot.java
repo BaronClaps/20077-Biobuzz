@@ -21,16 +21,16 @@ import java.util.Locale;
 import java.util.Map;
 
 import static com.pedropathing.ivy.commands.Commands.waitMs;
-import static com.pedropathing.ivy.commands.Commands.waitUntil;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
 public class Robot {
     public final Alliance alliance;
+    public double goalOffset = 0; // inches to the drivers' right
     public final Intake intake;
     public final Shooter shooter;
     public final Turret turret;
     public final Follower follower;
-//    public final Light light;
+    public final Light light;
     private final Map<String, DcMotorEx> driveMotors = new LinkedHashMap<>();
     private final List<LynxModule> hubs;
     private final Timer loop = new Timer();
@@ -43,7 +43,7 @@ public class Robot {
         shooter = new Shooter(hardwareMap);
         turret = new Turret(hardwareMap);
         follower = Constants.create(hardwareMap);
-        // light = new Light(hardwareMap);
+        light = new Light(hardwareMap);
 
         MecanumConfig drive = Constants.drivetrainConfig;
         for (String name : new String[]{drive.frontLeftName.get(), drive.frontRightName.get(), drive.backLeftName.get(), drive.backRightName.get()}) {
@@ -74,19 +74,44 @@ public class Robot {
         }
 
         follower.update();
+        intake.update();
         shooter.update();
+
+        if (intake.detected())
+            light.ready();
+        else
+            light.stop();
+    }
+
+    public Pose target(Pose pivot) {
+        Pose target = AimTargets.target(alliance, pivot);
+        return target.withX(target.x() + (alliance == Alliance.RED ? goalOffset : -goalOffset));
+    }
+
+    public void aim() {
+        aim(pose());
+        speed();
+    }
+
+    public void aim(Pose from) {
+        turret.face(target(turret.pivot(from)), from);
+    }
+
+    public void speed() {
+        Pose pivot = turret.pivot(pose());
+        shooter.regress(target(pivot).distance(pivot));
     }
 
     public CommandBuilder shoot() {
         return sequential(
-                waitUntil(shooter::atTarget)
-                        .raceWith(waitMs(500)),
+                intake.stop,
                 intake.open,
+                waitMs(Intake.gateMs),
                 intake.transfer,
-                waitMs(1500),
-                intake.in,
-                intake.close
-        );
+                waitMs(Intake.transferMs)
+        )
+                .raceWith(waitMs(Intake.gateMs + Intake.transferMs + 500))
+                .then(intake.in, intake.close);
     }
 
     public CommandBuilder intake() {

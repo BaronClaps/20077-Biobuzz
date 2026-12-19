@@ -26,16 +26,17 @@ import java.util.Locale;
  *
  * <p>Goal: recover quickly when a launched ball drags the flywheel down, while holding the
  * target as tightly as possible. Every closed-loop test runs through the REAL control law in
- * Shooter.update(): power = clamp(kV * target + kP * (target - velocity) + kS, 0, 1).
+ * Shooter.update(): power = clamp(kV * target + kP * (target - velocity) + kS, 0, 1) within
+ * Shooter.useRaw of the target, and full power or full reverse outside it.
  *
  * <h3>How the real control law is driven</h3>
  * Shooter.update() is the only thing that writes motor power, and it overwrites whatever
  * power(x) was set earlier. So instead of fighting it, this tuner sets the public static gains
  * and lets update() do the work:
  * <ul>
- * <li>Open-loop power p: kP = 0, kS = 0, target = 1, kV = p. update() then outputs exactly
- * clamp(p * 1) = p.</li>
- * <li>Closed loop: set the real kV/kS/kP, target(t), enable().</li>
+ * <li>Open-loop power p: kP = 0, kS = 0, target = 1, kV = p, useRaw out of reach. update() then
+ * outputs exactly clamp(p * 1) = p.</li>
+ * <li>Closed loop: set the real kV/kS/kP/useRaw, target(t), enable().</li>
  * </ul>
  *
  * <h3>Phases</h3>
@@ -97,7 +98,7 @@ public class ShooterAutoTuner extends LinearOpMode {
 // ================================================================
 
     /** Velocity (ticks/s) the control tests run at. Clamped to 90% of the max measured velocity. */
-    public static double TEST_TARGET = 2160;
+    public static double TEST_TARGET = 2140;
 
     // ---- Phase 1: ramp ----
     public static double RAMP_MIN_POWER = 0.15;
@@ -164,8 +165,8 @@ public class ShooterAutoTuner extends LinearOpMode {
     /** The best candidates within this cost fraction get extra steps (up to RETEST_TOP of them). */
     public static double RETEST_WITHIN = 0.25;
     public static int RETEST_TOP = 3;
-    /** Comma separated speeds (ticks/s) where the final kP gets one step test each. Matches use ~1500-2250. */
-    public static String CHECK_TARGETS = "1500,2250";
+    /** Comma separated speeds (ticks/s) where the final kP gets one step test each. Matches use ~2100-2600. */
+    public static String CHECK_TARGETS = "2300,2600";
 
     // ---- Phase 3: live verification ----
     public static double LIVE_DIP_MIN = 60;
@@ -315,7 +316,7 @@ public class ShooterAutoTuner extends LinearOpMode {
 
         shooter = new Shooter(hardwareMap);
 // Independent handle on the same motor, only used to guarantee a hard stop on exit.
-        rawMotorForSafety = hardwareMap.get(DcMotorEx.class, "shooterBottom");
+        rawMotorForSafety = hardwareMap.get(DcMotorEx.class, "flywheel2");
 
         hubs = hardwareMap.getAll(LynxModule.class);
 
@@ -1080,12 +1081,14 @@ public class ShooterAutoTuner extends LinearOpMode {
 
     /**
      * Makes Shooter.update() output exactly {@code power}: with kP = kS = 0 and target = 1, the
-     * control law reduces to clamp(kV * 1).
+     * control law reduces to clamp(kV * 1). useRaw has to be out of reach, since any spinning
+     * flywheel is far over a target of 1 and would get full reverse.
      */
     private void driveOpenLoop(double power) {
         Shooter.kP = 0;
         Shooter.kS = 0;
         Shooter.kV = power;
+        Shooter.useRaw = Double.MAX_VALUE;
         shooter.target(1.0);
         shooter.enable();
     }
@@ -1094,6 +1097,7 @@ public class ShooterAutoTuner extends LinearOpMode {
         Shooter.kV = kVUsed;
         Shooter.kS = kSUsed;
         Shooter.kP = kP;
+        Shooter.useRaw = origUseRaw;
         shooter.target(target);
         shooter.enable();
     }

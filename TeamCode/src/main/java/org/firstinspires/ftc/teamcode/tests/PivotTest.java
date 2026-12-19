@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.subsystem.Intake;
 public class PivotTest extends OpMode {
     Intake intake;
 
-    public static double adjustable = 0.5, flower = 0.46;
+    public static double flower = Intake.flowerUp;
 
     @Override
     public void init() {
@@ -39,13 +39,8 @@ public class PivotTest extends OpMode {
             flower -= 0.05;
         else if(gamepad1.dpadUpWasPressed())
             flower += 0.05;
-        else if(gamepad1.dpadLeftWasPressed())
-            adjustable -= 0.05;
-        else if(gamepad1.dpadRightWasPressed())
-            adjustable += 0.05;
 
         intake.setFlower(flower);
-        intake.setAdjustable(adjustable);
 
 //        telemetry.addData("detected?", intake.detected());
         telemetry.update();

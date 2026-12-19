@@ -18,7 +18,7 @@ public class Shooter {
     private final CachedMotor flywheel;
     private double target = 0, current = 0, power;
     public static double kS = 0.107, kV = 0.00029170, kP = 0.00327, useRaw = 300, targetThreshold = 40;
-    public static double writeThreshold = 0.01;
+    public static double writeThreshold = 0.01, minVelocity = 2000, maxVelocity = 2300;
     public boolean activated = false;
 
     public Shooter(HardwareMap hardwareMap) {
@@ -74,7 +74,8 @@ public class Shooter {
     }
 
     public void regress(double distance) {
-        target((int) (0.000626653 * Math.pow(distance, 4) - 0.144837 * Math.pow(distance, 3) + 12.47127 * Math.pow(distance, 2) - 463.34524 * distance + 8356.66634));
+        int velocity = (int) (-0.023914 * Math.pow(distance, 3) + 3.80595 * Math.pow(distance, 2) - 189.75019 * distance + 5112.63422);
+        target(Math.max(minVelocity, Math.min(maxVelocity, velocity)));
     }
 
     public double current() {

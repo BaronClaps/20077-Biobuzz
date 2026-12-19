@@ -20,7 +20,7 @@ import java.util.function.DoubleSupplier;
 public abstract class Tele extends OpMode {
 
     public enum Button {
-        SHOOT, IN, OUT, FLOWER, FLOWER_UP, FLOWER_DOWN, SLOW, FAST, CENTRIC, RESET_POSE, RESET_LOCALIZER
+        SHOOT, IN, OUT, FLOWER, FLOWER_UP, FLOWER_DOWN, SLOW, FAST, CENTRIC, RESET_POSE, RESET_LOCALIZER, AIM_LEFT, AIM_RIGHT
     }
 
     public enum Axis {
@@ -36,7 +36,7 @@ public abstract class Tele extends OpMode {
     public static Pose resetBlue = new Pose(103, 70.75, Math.toRadians(180));
     private Timer transferTimer = new Timer(), telemetryTimer = new Timer(), settleTimer = new Timer();
     private boolean flower = false, opened = false, scoring = false, slow = false, robotCentric = true, recalibrating = false;
-    public static double idleVelocity = 2126, slowSpeed = 0.5;
+    public static double slowSpeed = 0.5, aimStep = 3;
     public static double telemetryMs = 100, settleMs = 300;
     public static boolean currents = false;
     private final Map<Button, BooleanSupplier> buttons = new EnumMap<>(Button.class);
@@ -178,6 +178,11 @@ public abstract class Tele extends OpMode {
         if (pressed(Button.RESET_POSE))
             robot.pose(alliance == Alliance.RED ? resetRed : resetBlue);
 
+        if (pressed(Button.AIM_LEFT))
+            robot.goalOffset -= aimStep;
+        else if (pressed(Button.AIM_RIGHT))
+            robot.goalOffset += aimStep;
+
         if (scoring)
             recalibrating = false;
 
@@ -193,7 +198,7 @@ public abstract class Tele extends OpMode {
             robot.aim();
         } else {
             robot.turret.angle(0);
-            robot.shooter.target(idleVelocity);
+            robot.speed();
         }
 
         if (robot.intake.detected())

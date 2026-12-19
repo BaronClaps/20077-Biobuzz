@@ -25,6 +25,7 @@ import static com.pedropathing.ivy.groups.Groups.sequential;
 
 public class Robot {
     public final Alliance alliance;
+    public double goalOffset = 0; // inches to the drivers' right
     public final Intake intake;
     public final Shooter shooter;
     public final Turret turret;
@@ -82,11 +83,23 @@ public class Robot {
             light.stop();
     }
 
-    public void aim() {
-        Pose pivot = turret.pivot(pose());
+    public Pose target(Pose pivot) {
         Pose target = AimTargets.target(alliance, pivot);
-        turret.face(target, pose());
-        shooter.regress(target.distance(pivot));
+        return target.withX(target.x() + (alliance == Alliance.RED ? goalOffset : -goalOffset));
+    }
+
+    public void aim() {
+        aim(pose());
+        speed();
+    }
+
+    public void aim(Pose from) {
+        turret.face(target(turret.pivot(from)), from);
+    }
+
+    public void speed() {
+        Pose pivot = turret.pivot(pose());
+        shooter.regress(target(pivot).distance(pivot));
     }
 
     public CommandBuilder shoot() {

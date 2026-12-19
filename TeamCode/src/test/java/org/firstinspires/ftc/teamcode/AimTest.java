@@ -11,6 +11,7 @@ import com.qualcomm.robotcore.hardware.ServoImplEx;
 import org.firstinspires.ftc.teamcode.subsystem.Shooter;
 import org.firstinspires.ftc.teamcode.subsystem.Turret;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -37,6 +38,7 @@ public class AimTest {
     final Map<String, Object> devices = new HashMap<>();
     final Map<String, Double> written = new HashMap<>();
     double velocity = 0;
+    final double kS = Shooter.kS, kV = Shooter.kV, kP = Shooter.kP, useRaw = Shooter.useRaw;
     Turret turret;
     Shooter shooter;
 
@@ -53,6 +55,14 @@ public class AimTest {
             devices.put(servo, new ServoImplEx((ServoControllerEx) device(ServoControllerEx.class, servo), 0, null));
         turret = new Turret(hardwareMap);
         shooter = new Shooter(hardwareMap);
+    }
+
+    @After
+    public void tearDown() {
+        Shooter.kS = kS;
+        Shooter.kV = kV;
+        Shooter.kP = kP;
+        Shooter.useRaw = useRaw;
     }
 
     Object device(Class<?> type, String device) {
@@ -79,7 +89,7 @@ public class AimTest {
         double heading = Math.toRadians(pose[2]);
         double x = pose[0] - 1.26 * Math.cos(heading);
         double y = pose[1] - 1.26 * Math.sin(heading);
-        double dx = 62 - x;
+        double dx = 61 - x;
         double dy = (y < 70.75 ? 52 : 92) - y;
 
         double angle = Math.toDegrees(Math.atan2(dy, dx)) - pose[2];
@@ -88,7 +98,8 @@ public class AimTest {
         double servo = Math.max(0, Math.min(1, 0.505 + angle / 355));
 
         double d = Math.hypot(dx, dy);
-        int speed = (int) (0.000626653 * Math.pow(d, 4) - 0.144837 * Math.pow(d, 3) + 12.47127 * Math.pow(d, 2) - 463.34524 * d + 8356.66634);
+        int speed = (int) (-0.023914 * Math.pow(d, 3) + 3.80595 * Math.pow(d, 2) - 189.75019 * d + 5112.63422);
+        speed = Math.max(2000, Math.min(2300, speed));
 
         assertEquals(message + " left", servo, written.get("leftTurret"), 1e-9);
         assertEquals(message + " right", 1 - servo, written.get("rightTurret"), 1e-9); // mounted reversed
@@ -113,6 +124,10 @@ public class AimTest {
 
     @Test
     public void flywheelLaw() {
+        Shooter.kS = 0.05;
+        Shooter.kV = 0.00034;
+        Shooter.kP = 0.0025;
+        Shooter.useRaw = 300;
         shooter.enable();
         shooter.target(2000);
         assertPower(0, 1);

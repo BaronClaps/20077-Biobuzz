@@ -18,7 +18,7 @@ public class SoloTele extends Tele {
         bind(Button.OUT, gamepad1::bWasPressed);
         bind(Button.FLOWER, gamepad1::leftBumperWasPressed);
         bind(Button.CENTRIC, gamepad1::yWasPressed);
-        bind(Button.RESET_POSE, () -> gamepad1.right_stick_button);
+        bind(Button.RESET_POSE, gamepad1::rightStickButtonWasPressed);
         bind(Button.RESET_LOCALIZER, gamepad1::leftStickButtonWasPressed);
     }
 }

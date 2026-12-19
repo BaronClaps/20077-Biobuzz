@@ -27,6 +27,7 @@ import org.firstinspires.ftc.teamcode.subsystem.Turret;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.junit.After;
 import org.junit.AfterClass;
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TestName;
@@ -63,6 +64,14 @@ public class TeleIntakeTest {
     Pose pending;
     Robot robot;
     Tele tele;
+    final double gateMs = Intake.gateMs, transferMs = Intake.transferMs;
+
+    // the timing tests below are written for these
+    @Before
+    public void setUp() {
+        Intake.gateMs = 0;
+        Intake.transferMs = 1000;
+    }
 
     void start(Tele tele, Alliance alliance) throws Exception {
         Timer.now = 0;
@@ -158,6 +167,8 @@ public class TeleIntakeTest {
     @After
     public void tearDown() {
         traces.put(name.getMethodName(), trace);
+        Intake.gateMs = gateMs;
+        Intake.transferMs = transferMs;
     }
 
     @AfterClass
@@ -364,16 +375,16 @@ public class TeleIntakeTest {
     public void aimsOnlyWhileShooting() throws Exception {
         start(new SoloTele(Alliance.RED), Alliance.RED);
         step();
-        assertAim(0, Tele.idleVelocity);
+        assertAim(0, 2134); // the flywheel follows the distance even when not shooting
         hold(500);
-        assertAim(-23.84, 2173);
+        assertAim(-24.32, 2134);
         robot.pose(new Pose(40, 30, 0));
         hold(500);
-        assertAim(43.41, 2210);
+        assertAim(44.66, 2168);
         run(1010);
-        assertAim(43.41, 2210);
+        assertAim(44.66, 2168);
         step();
-        assertAim(0, Tele.idleVelocity);
+        assertAim(0, 2168);
     }
 
     @Test
@@ -381,7 +392,36 @@ public class TeleIntakeTest {
         start(new SoloTele(Alliance.BLUE), Alliance.BLUE);
         robot.pose(new Pose(101.5, 111.5, Math.toRadians(180)));
         hold(500);
-        assertAim(43.41, 2210);
+        assertAim(44.66, 2168);
+    }
+
+    @Test
+    public void dualMovesTheGoal() throws Exception {
+        for (Alliance alliance : Alliance.values()) {
+            start(new DualTele(alliance), alliance);
+            press(pad2, "right_bumper");
+            robot.pose(alliance == Alliance.RED ? new Pose(40, 30, 0) : new Pose(101.5, 111.5, Math.PI));
+            hold(500);
+            assertAim(41.05, 2128);
+            press(pad2, "left_bumper");
+            hold(500);
+            assertAim(44.66, 2168);
+        }
+    }
+
+    @Test
+    public void resetPoseOncePerPress() throws Exception {
+        for (Tele tele : new Tele[]{new SoloTele(Alliance.RED), new DualTele(Alliance.RED)}) {
+            start(tele, Alliance.RED);
+            pad1.right_stick_button = true;
+            step();
+            assertPose(38.5, 70.75, 0);
+            robot.pose(new Pose(40, 30, 0));
+            run(100);
+            assertPose(40, 30, 0);
+            pad1.right_stick_button = false;
+            step();
+        }
     }
 
     @Test
@@ -440,12 +480,6 @@ public class TeleIntakeTest {
         start(new SoloTele(Alliance.RED), Alliance.RED);
         press(pad1, "right_stick_button");
         assertPose(38.5, 70.75, 0);
-        pad1.right_stick_button = true;
-        step();
-        robot.pose(Tele.startRed);
-        step();
-        assertPose(38.5, 70.75, 0);
-        pad1.right_stick_button = false;
         start(new SoloTele(Alliance.BLUE), Alliance.BLUE);
         press(pad1, "right_stick_button");
         assertPose(103, 70.75, 180);
